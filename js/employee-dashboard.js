@@ -128,11 +128,13 @@ document.getElementById('sickForm')?.addEventListener('submit', function(e) {
 // Theme functie
 function setTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
-    // Opslaan in localStorage kan hier ook
+    localStorage.setItem('theme', theme);
 }
 
-// Initialisatie bij laden pagina
+// Herlaad theme bij laden
 document.addEventListener('DOMContentLoaded', () => {
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    setTheme(savedTheme);
     loadDashboardData();
     
     // Standaard dashboard tonen

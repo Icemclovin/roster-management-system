@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="nl" data-theme="light">
   <head>
@@ -71,7 +72,7 @@
               </div>
               <div class="stat-info">
                 <span class="stat-label">Totaal Werknemers</span>
-                <span class="stat-value">45</span>
+                <span class="stat-value">5</span>
                 <span class="stat-change">+2 deze week</span>
               </div>
             </div>
@@ -153,12 +154,20 @@
         <div id="employees" class="section hidden">
           <div class="page-header">
             <h1 class="page-title">Werknemers Beheer</h1>
-            <button
-              class="btn-primary btn-sm"
-              onclick="alert('Nieuwe werknemer modal zou hier openen')"
-            >
-              <i data-feather="plus"></i> Toevoegen
-            </button>
+            <div style="display: flex; gap: 0.5rem;">
+              <button
+                class="btn-primary btn-sm"
+                onclick="inviteEmployee()"
+              >
+                <i data-feather="mail"></i> Uitnodiging Versturen
+              </button>
+              <button
+                class="btn-secondary btn-sm"
+                onclick="addEmployee()"
+              >
+                <i data-feather="plus"></i> Direct Toevoegen
+              </button>
+            </div>
           </div>
           <div class="card">
             <div class="table-container">

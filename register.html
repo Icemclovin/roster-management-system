@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="nl" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registratie - Roster Manager</title>
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/auth.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-logo">
+                    <i data-feather="user-plus" style="width: 40px; height: 40px"></i>
+                </div>
+                <h1>Account Aanmaken</h1>
+                <p>Vul je wachtwoord in om registratie af te ronden</p>
+            </div>
+
+            <form class="auth-form" id="registerForm">
+                <div class="form-group">
+                    <label for="name">
+                        <i data-feather="user" style="width: 18px; height: 18px"></i>
+                        Naam
+                    </label>
+                    <input type="text" id="name" placeholder="Je naam" disabled />
+                </div>
+
+                <div class="form-group">
+                    <label for="email">
+                        <i data-feather="mail" style="width: 18px; height: 18px"></i>
+                        Email
+                    </label>
+                    <input type="email" id="email" placeholder="Je email" disabled />
+                </div>
+
+                <div class="form-group">
+                    <label for="password">
+                        <i data-feather="lock" style="width: 18px; height: 18px"></i>
+                        Wachtwoord
+                    </label>
+                    <input type="password" id="password" placeholder="Minimaal 6 tekens" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="passwordConfirm">
+                        <i data-feather="lock" style="width: 18px; height: 18px"></i>
+                        Wachtwoord herhalen
+                    </label>
+                    <input type="password" id="passwordConfirm" placeholder="Herhaal wachtwoord" required />
+                </div>
+
+                <button type="submit" class="btn btn-primary">Account Aanmaken</button>
+            </form>
+
+            <div id="errorMessage" style="color: var(--error-color); margin-top: 1rem; text-align: center; display: none;"></div>
+            <div id="successMessage" style="color: var(--success-color); margin-top: 1rem; text-align: center; display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // Get token from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const token = urlParams.get('token');
+
+        const nameInput = document.getElementById('name');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const passwordConfirmInput = document.getElementById('passwordConfirm');
+        const form = document.getElementById('registerForm');
+        const errorMsg = document.getElementById('errorMessage');
+        const successMsg = document.getElementById('successMessage');
+
+        if (!token) {
+            errorMsg.textContent = 'Geen uitnodigingstoken gevonden. Controleer de link in je email.';
+            errorMsg.style.display = 'block';
+            form.style.display = 'none';
+        }
+
+        // Placeholder data (in real app, fetch from API with token)
+        nameInput.value = 'Nieuwe Medewerker';
+        emailInput.value = 'medewerker@bedrijf.com';
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const password = passwordInput.value.trim();
+            const passwordConfirm = passwordConfirmInput.value.trim();
+
+            if (password.length < 6) {
+                errorMsg.textContent = 'Wachtwoord moet minimaal 6 tekens zijn';
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            if (password !== passwordConfirm) {
+                errorMsg.textContent = 'Wachtwoorden komen niet overeen';
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            try {
+                const res = await fetch('api/register.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token, password })
+                });
+
+                const json = await res.json();
+
+                if (json.success) {
+                    successMsg.textContent = 'Account succesvol aangemaakt! Je wordt doorgestuurd naar login...';
+                    successMsg.style.display = 'block';
+                    form.style.display = 'none';
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+                } else {
+                    errorMsg.textContent = json.error || 'Registratie mislukt';
+                    errorMsg.style.display = 'block';
+                }
+            } catch (err) {
+                errorMsg.textContent = 'Netwerkfout: ' + err.message;
+                errorMsg.style.display = 'block';
+            }
+        });
+
+        // Load theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+
+        // Icons
+        feather.replace();
+    </script>
+</body>
+</html>

@@ -17,10 +17,10 @@
 
 /* Stat Card Design */
 .stat-card {
-    background: #fff;
+    background: var(--card-bg);
     padding: 1.5rem;
     border-radius: 12px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--border-color);
     display: flex;
     align-items: flex-start;
     gap: 1rem;
@@ -47,20 +47,21 @@
 
 .stat-label {
     font-size: 0.875rem;
-    color: #6b7280;
+    color: var(--text-secondary);
 }
 
 .stat-value {
     font-size: 1.5rem;
     font-weight: 700;
-    color: #1f2937;
+    color: var(--text-primary);
     line-height: 1.2;
     margin: 0.25rem 0;
 }
 
 .stat-change {
     font-size: 0.75rem;
-    color: #9ca3af;
+    color: var(--text-secondary);
+    opacity: 0.7;
 }
 
 /* Activity List Design */
@@ -74,7 +75,7 @@
     display: flex;
     gap: 1rem;
     padding: 1rem 0;
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .activity-item:last-child {
@@ -84,21 +85,47 @@
 .activity-dot {
     width: 10px;
     height: 10px;
-    background-color: #4f46e5;
+    background-color: var(--primary-color);
     border-radius: 50%;
     margin-top: 6px;
+    flex-shrink: 0;
 }
 
 .activity-text {
     font-size: 0.95rem;
-    color: #374151;
+    color: var(--text-primary);
 }
 
 .activity-time {
     font-size: 0.8rem;
-    color: #9ca3af;
+    color: var(--text-secondary);
     display: block;
     margin-top: 0.25rem;
+}
+
+/* Theme Options */
+.theme-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.theme-option {
+    padding: 1rem;
+    border: 2px solid var(--border-color);
+    background: var(--card-bg);
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    color: var(--text-primary);
+    transition: all 0.2s;
+}
+
+.theme-option:hover {
+    border-color: var(--primary-color);
+    background: var(--bg-light);
+    transform: translateY(-2px);
 }
 
 /* Hulp classes */
