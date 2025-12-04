@@ -7,7 +7,7 @@ Deze repository bevat een eenvoudige roster-management demo (PHP + SQLite). Dit 
 - `debug-list-invitations.php` - Simpel script dat alle records uit de `invitations` tabel toont.
 - `data/emails/` - Map waarin e-mail "logs" worden weggeschreven (tekstbestanden met de uitnodigingslink).
 - `api/db.php` - PDO wrapper en schema-initialisatie; DB-bestand is `data/db.sqlite`.
-
+ 
 **Lokale server starten**
 Open PowerShell in de projectroot (waar dit bestand staat) en run:
 
