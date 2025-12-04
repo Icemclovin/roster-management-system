@@ -1,339 +1,275 @@
 <!DOCTYPE html>
 <html lang="nl" data-theme="light">
-  <head>
+<head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Employee Dashboard</title>
+
+    <!-- CSS -->
     <link rel="stylesheet" href="css/global.css" />
     <link rel="stylesheet" href="css/dashboard.css" />
     <link rel="stylesheet" href="css/employee-dashboard.css" />
+
     <script src="https://unpkg.com/feather-icons"></script>
-  </head>
-  <body>
-    <div class="layout">
-      <aside class="sidebar">
+</head>
+
+<body>
+<div class="layout">
+
+    <!-- ====================== SIDEBAR ====================== -->
+    <aside class="sidebar">
         <div class="sidebar-logo">LM</div>
+
         <nav class="sidebar-nav">
-          <ul>
-            <li>
-              <a
-                href="#"
-                onclick="showSection('dashboard')"
-                class="active"
-                id="nav-dashboard"
-              >
-                <i data-feather="home"></i> Dashboard
-              </a>
-            </li>
-            <li>
-              <a href="#" onclick="showSection('schedule')" id="nav-schedule">
-                <i data-feather="calendar"></i> My Schedule
-              </a>
-            </li>
-            <li>
-              <a href="#" onclick="showSection('planning')" id="nav-planning">
-                <i data-feather="users"></i> Planning
-              </a>
-            </li>
-            <li>
-              <a
-                href="#"
-                onclick="showSection('workedHours')"
-                id="nav-workedHours"
-              >
-                <i data-feather="clock"></i> Uren
-              </a>
-            </li>
-            <li>
-              <a href="#" onclick="showSection('sickLeave')" id="nav-sickLeave">
-                <i data-feather="alert-circle"></i> Ziek melden
-              </a>
-            </li>
-            <li>
-              <a href="#" onclick="showSection('theme')" id="nav-theme">
-                <i data-feather="settings"></i> Instellingen
-              </a>
-            </li>
-          </ul>
+            <ul>
+                <li><a href="#" id="nav-dashboard" class="active" onclick="showSection('dashboard')">
+                    <i data-feather="home"></i> Dashboard
+                </a></li>
+
+                <li><a href="#" id="nav-schedule" onclick="showSection('schedule')">
+                    <i data-feather="calendar"></i> Mijn Rooster
+                </a></li>
+
+                <li><a href="#" id="nav-planning" onclick="showSection('planning')">
+                    <i data-feather="users"></i> Team Planning
+                </a></li>
+
+                <li><a href="#" id="nav-workedHours" onclick="showSection('workedHours')">
+                    <i data-feather="clock"></i> Uren
+                </a></li>
+
+                <li><a href="#" id="nav-sickLeave" onclick="showSection('sickLeave')">
+                    <i data-feather="alert-circle"></i> Ziek melden
+                </a></li>
+
+                <li><a href="#" id="nav-theme" onclick="showSection('theme')">
+                    <i data-feather="settings"></i> Instellingen
+                </a></li>
+            </ul>
         </nav>
-      </aside>
+    </aside>
 
-      <main class="main-content">
+
+    <!-- ====================== MAIN CONTENT ====================== -->
+    <main class="main-content">
+
+        <!-- ================= DASHBOARD ================ -->
         <div id="dashboard" class="section">
-          <div class="page-header">
-            <h1 class="page-title">Welkom terug!</h1>
-            <p class="page-description">Hier is je overzicht voor vandaag.</p>
-          </div>
-
-          <div class="stats-grid">
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(79, 70, 229, 0.1); color: #4f46e5"
-              >
-                <i data-feather="calendar"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Diensten</span>
-                <span class="stat-value">5</span>
-                <span class="stat-change">Deze week</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(16, 185, 129, 0.1); color: #10b981"
-              >
-                <i data-feather="clock"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Uren</span>
-                <span class="stat-value">32</span>
-                <span class="stat-change">8 uur over</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(59, 130, 246, 0.1); color: #3b82f6"
-              >
-                <i data-feather="check-circle"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Gewerkt</span>
-                <span class="stat-value">18</span>
-                <span class="stat-change">Dagen deze maand</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(245, 158, 11, 0.1); color: #f59e0b"
-              >
-                <i data-feather="alert-circle"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Ziek</span>
-                <span class="stat-value">2</span>
-                <span class="stat-change">Dagen dit jaar</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="content-grid" style="margin-top: 2rem">
-            <div class="card">
-              <div class="card-header">
-                <h2 class="card-title">Eerstvolgende Diensten</h2>
-                <button
-                  class="btn-primary btn-sm"
-                  onclick="showSection('schedule')"
-                >
-                  Bekijk alles
-                </button>
-              </div>
-              <div class="table-container">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Dag</th>
-                      <th>Tijd</th>
-                      <th>Locatie</th>
-                    </tr>
-                  </thead>
-                  <tbody id="dashboardShifts"></tbody>
-                </table>
-              </div>
+            <div class="page-header">
+                <h1 class="page-title">Welkom terug!</h1>
+                <p class="page-description">Overzicht van vandaag.</p>
             </div>
 
-            <div class="card">
-              <div class="card-header">
-                <h2 class="card-title">Recente Activiteit</h2>
-              </div>
-              <ul class="activity-list" id="dashboardActivity"></ul>
+            <div class="stats-grid">
+
+                <!-- Diensten -->
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: rgba(79,70,229,.15);color:#4f46e5">
+                        <i data-feather="calendar"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Diensten</span>
+                        <span class="stat-value" id="stat-shifts">-</span>
+                        <span class="stat-change">Deze week</span>
+                    </div>
+                </div>
+
+                <!-- Uren -->
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: rgba(16,185,129,.15);color:#10b981">
+                        <i data-feather="clock"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Uren</span>
+                        <span class="stat-value" id="stat-hours">-</span>
+                        <span class="stat-change">Deze week</span>
+                    </div>
+                </div>
+
+                <!-- Dagen gewerkt -->
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: rgba(59,130,246,.15);color:#3b82f6">
+                        <i data-feather="check-circle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Gewerkt</span>
+                        <span class="stat-value" id="stat-workedDays">-</span>
+                        <span class="stat-change">Deze maand</span>
+                    </div>
+                </div>
+
+                <!-- Ziek -->
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: rgba(245,158,11,.15);color:#f59e0b">
+                        <i data-feather="alert-circle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Ziek</span>
+                        <span class="stat-value" id="stat-sickDays">-</span>
+                        <span class="stat-change">Dit jaar</span>
+                    </div>
+                </div>
+
             </div>
-          </div>
+
+            <!-- First upcoming shifts + activity -->
+            <div class="content-grid" style="margin-top: 2rem">
+
+                <!-- Upcoming shifts -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Eerstvolgende Diensten</h2>
+                        <button class="btn-primary btn-sm" onclick="showSection('schedule')">
+                            Bekijk alles
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Dag</th><th>Tijd</th><th>Locatie</th></tr>
+                            </thead>
+                            <tbody id="dashboardShifts"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Activity -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Recente Activiteit</h2>
+                    </div>
+                    <ul class="activity-list" id="dashboardActivity"></ul>
+                </div>
+
+            </div>
         </div>
 
+
+        <!-- ================= MY SCHEDULE ================ -->
         <div id="schedule" class="section hidden">
-          <div class="page-header">
-            <h1 class="page-title">Mijn Rooster</h1>
-            <p class="page-description">Je persoonlijke werkrooster.</p>
-          </div>
-          <div class="card">
-            <div class="table-container">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Datum</th>
-                    <th>Dienst</th>
-                    <th>Start</th>
-                    <th>Eind</th>
-                  </tr>
-                </thead>
-                <tbody id="scheduleBody"></tbody>
-              </table>
+            <div class="page-header">
+                <h1 class="page-title">Mijn Rooster</h1>
             </div>
-          </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr><th>Datum</th><th>Dienst</th><th>Start</th><th>Eind</th></tr>
+                        </thead>
+                        <tbody id="employeeShiftsBody"></tbody>
+                    </table>
+                </div>
+            </div>
         </div>
 
+
+        <!-- ================= TEAM PLANNING ================ -->
         <div id="planning" class="section hidden">
-          <div class="page-header">
-            <h1 class="page-title">Team Planning</h1>
-            <p class="page-description">Zie wie er vandaag en morgen werkt.</p>
-          </div>
+            <div class="page-header">
+                <h1 class="page-title">Team Planning</h1>
+            </div>
 
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">Rooster Collega's</h2>
+            <div class="card">
+                <div class="card-header"><h2 class="card-title">Rooster Collega's</h2></div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Collega</th>
+                                <th>Rol</th>
+                                <th>Dienst</th>
+                                <th>Tijd</th>
+                            </tr>
+                        </thead>
+                        <tbody id="planningBody"></tbody>
+                    </table>
+                </div>
             </div>
-            <div class="table-container">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Collega</th>
-                    <th>Rol</th>
-                    <th>Dienst</th>
-                    <th>Tijd</th>
-                  </tr>
-                </thead>
-                <tbody id="planningBody"></tbody>
-              </table>
-            </div>
-          </div>
         </div>
 
+
+        <!-- ================= WORKED HOURS ================ -->
         <div id="workedHours" class="section hidden">
-          <div class="page-header">
-            <h1 class="page-title">Gewerkte Uren</h1>
-            <p class="page-description">Overzicht van je uren en status.</p>
-          </div>
+            <div class="page-header">
+                <h1 class="page-title">Gewerkte Uren</h1>
+            </div>
 
-          <div class="stats-grid">
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(79, 70, 229, 0.1); color: #4f46e5"
-              >
-                <i data-feather="clock"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Deze week</span>
-                <span class="stat-value">32u</span>
-              </div>
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr><th>Datum</th><th>Dag</th><th>Tijd</th><th>Uren</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="workedBody"></tbody>
+                    </table>
+                </div>
             </div>
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(16, 185, 129, 0.1); color: #10b981"
-              >
-                <i data-feather="calendar"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Deze maand</span>
-                <span class="stat-value">155u</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(59, 130, 246, 0.1); color: #3b82f6"
-              >
-                <i data-feather="trending-up"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Dit jaar</span>
-                <span class="stat-value">1.756u</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="card" style="margin-top: 2rem">
-            <div class="card-header">
-              <h2 class="card-title">Recente Diensten</h2>
-            </div>
-            <div class="table-container">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Datum</th>
-                    <th>Dag</th>
-                    <th>Tijd</th>
-                    <th>Uren</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody id="workedBody"></tbody>
-              </table>
-            </div>
-          </div>
         </div>
 
+
+        <!-- ================= SICK LEAVE ================ -->
         <div id="sickLeave" class="section hidden">
-          <div class="page-header">
-            <h1 class="page-title">Ziek Melden</h1>
-            <p class="page-description">Geef je afwezigheid door.</p>
-          </div>
-          <div class="card">
-            <form id="sickForm">
-              <div class="form-group">
-                <label>Start Datum</label>
-                <input type="date" id="startDate" required />
-              </div>
-              <div class="form-group">
-                <label>Eind Datum</label>
-                <input type="date" id="endDate" required />
-              </div>
-              <div class="form-group">
-                <label>Reden</label>
-                <select id="reason" required>
-                  <option value="">Selecteer reden</option>
-                  <option>Ziekte</option>
-                  <option>Griep</option>
-                  <option>Doktersbezoek</option>
-                  <option>Anders</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>Notities (Optioneel)</label>
-                <textarea id="notes" rows="3"></textarea>
-              </div>
-              <button
-                type="submit"
-                class="btn-primary"
-                style="margin-top: 1rem"
-              >
-                Versturen
-              </button>
-            </form>
-          </div>
+            <div class="page-header">
+                <h1 class="page-title">Ziek Melden</h1>
+            </div>
+
+            <div class="card">
+                <form id="sickForm">
+                    <div class="form-group">
+                        <label>Start Datum</label>
+                        <input type="date" id="startDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Eind Datum</label>
+                        <input type="date" id="endDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Reden</label>
+                        <select id="reason" required>
+                            <option value="">Selecteer reden</option>
+                            <option>Ziekte</option>
+                            <option>Griep</option>
+                            <option>Doktersbezoek</option>
+                            <option>Anders</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Notities</label>
+                        <textarea id="notes" rows="3"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="margin-top: 1rem;">
+                        Versturen
+                    </button>
+                </form>
+            </div>
         </div>
 
+
+        <!-- ================= THEME ================ -->
         <div id="theme" class="section hidden">
-          <div class="page-header">
-            <h1 class="page-title">Instellingen</h1>
-            <p class="page-description">Pas de weergave aan.</p>
-          </div>
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">Thema</h2>
-            </div>
-            <div class="theme-options">
-              <button class="theme-option" onclick="setTheme('light')">
-                ☀️ Light Mode
-              </button>
-              <button class="theme-option" onclick="setTheme('dark')">
-                🌙 Dark Mode
-              </button>
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
+            <div class="page-header"><h1 class="page-title">Instellingen</h1></div>
 
-    <script src="js/employee-dashboard.js"></script>
-    <script>
-      // Activeer iconen bij laden
-      feather.replace();
-    </script>
-  </body>
+            <div class="card">
+                <div class="card-header"><h2 class="card-title">Thema</h2></div>
+
+                <div class="theme-options">
+                    <button onclick="setTheme('light')" class="theme-option">☀️ Light</button>
+                    <button onclick="setTheme('dark')" class="theme-option">🌙 Dark</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script src="js/employee-dashboard.js"></script>
+<script>feather.replace();</script>
+
+</body>
 </html>

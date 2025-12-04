@@ -1,185 +1,186 @@
 <!DOCTYPE html>
 <html lang="nl" data-theme="light">
-  <head>
+<head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Developer Dashboard</title>
+
     <link rel="stylesheet" href="css/global.css" />
     <link rel="stylesheet" href="css/dashboard.css" />
     <link rel="stylesheet" href="css/employee-dashboard.css" />
+
     <script src="https://unpkg.com/feather-icons"></script>
-  </head>
-  <body>
+</head>
+<body>
     <div class="layout">
-      <aside class="sidebar">
-        <div class="sidebar-logo">LM</div>
-        <nav class="sidebar-nav">
-          <ul>
-            <li>
-              <a
-                href="#"
-                onclick="showSection('dashboard')"
-                class="active"
-                id="nav-dashboard"
-              >
-                <i data-feather="home"></i> Dashboard
-              </a>
-            </li>
-            <li>
-              <a href="#" onclick="showSection('companies')" id="nav-companies">
-                <i data-feather="briefcase"></i> Bedrijven
-              </a>
-            </li>
-            <li>
-              <a href="#" onclick="showSection('users')" id="nav-users">
-                <i data-feather="users"></i> Gebruikers
-              </a>
-            </li>
-            <li style="margin-top: auto">
-              <a href="login.html">
-                <i data-feather="log-out"></i> Uitloggen
-              </a>
-            </li>
-          </ul>
-        </nav>
-      </aside>
 
-      <main class="main-content">
-        <div id="dashboard" class="section">
-          <div class="page-header">
-            <h1 class="page-title">Developer Dashboard</h1>
-            <p class="page-description">Systeemoverzicht en beheer.</p>
-          </div>
+        <!-- ================= SIDEBAR ================= -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">LM</div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li>
+                        <a href="#" onclick="showSection('dashboard')" class="active" id="nav-dashboard">
+                            <i data-feather="home"></i> Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" onclick="showSection('companies')" id="nav-companies">
+                            <i data-feather="briefcase"></i> Bedrijven
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" onclick="showSection('users')" id="nav-users">
+                            <i data-feather="users"></i> Gebruikers
+                        </a>
+                    </li>
+                    <li style="margin-top: auto;">
+                        <a href="login.html">
+                            <i data-feather="log-out"></i> Uitloggen
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
 
-          <div class="stats-grid">
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(79, 70, 229, 0.1); color: #4f46e5"
-              >
-                <i data-feather="briefcase"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Totaal Bedrijven</span>
-                <span class="stat-value">24</span>
-                <span class="stat-change">+3 deze maand</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(16, 185, 129, 0.1); color: #10b981"
-              >
-                <i data-feather="users"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Totaal Gebruikers</span>
-                <span class="stat-value">1.247</span>
-                <span class="stat-change">+127 deze maand</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(245, 158, 11, 0.1); color: #f59e0b"
-              >
-                <i data-feather="activity"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Actieve Sessies</span>
-                <span class="stat-value">342</span>
-                <span class="stat-change">Real-time</span>
-              </div>
-            </div>
-            <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(59, 130, 246, 0.1); color: #3b82f6"
-              >
-                <i data-feather="trending-up"></i>
-              </div>
-              <div class="stat-info">
-                <span class="stat-label">Systeem Status</span>
-                <span class="stat-value">99.8%</span>
-                <span class="stat-change">Uptime</span>
-              </div>
-            </div>
-          </div>
+        <!-- ================= MAIN ================= -->
+        <main class="main-content">
 
-          <div class="card" style="margin-top: 2rem">
-            <div class="card-header">
-              <h2 class="card-title">Recente Bedrijven</h2>
-              <button
-                class="btn-primary btn-sm"
-                onclick="showSection('companies')"
-              >
-                Bekijk alle
-              </button>
-            </div>
-            <div class="table-container">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Bedrijfsnaam</th>
-                    <th>Beheerder</th>
-                    <th>Werknemers</th>
-                    <th>Aangemaakt</th>
-                    <th>Acties</th>
-                  </tr>
-                </thead>
-                <tbody id="recentCompaniesBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+            <!-- ========== DASHBOARD ========== -->
+            <div id="dashboard" class="section">
+                <div class="page-header">
+                    <h1 class="page-title">Developer Dashboard</h1>
+                    <p class="page-description">Systeemoverzicht en beheer.</p>
+                </div>
 
-        <div id="companies" class="section hidden">
-          <div class="page-header">
-            <h1 class="page-title">Bedrijven Beheer</h1>
-            <button
-              class="btn-primary btn-sm"
-              onclick="openAddCompanyModal()"
-            >
-              <i data-feather="plus"></i> Bedrijf Aanmaken
-            </button>
-          </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: rgba(79,70,229,0.1); color:#4f46e5;">
+                            <i data-feather="briefcase"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-label">Totaal Bedrijven</span>
+                            <span class="stat-value">24</span>
+                            <span class="stat-change">+3 deze maand</span>
+                        </div>
+                    </div>
 
-          <div class="card">
-            <div class="table-container">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Bedrijfsnaam</th>
-                    <th>Beheerder</th>
-                    <th>Email</th>
-                    <th>Werknemers</th>
-                    <th>Status</th>
-                    <th>Acties</th>
-                  </tr>
-                </thead>
-                <tbody id="allCompaniesBody"></tbody>
-              </table>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: rgba(16,185,129,0.1); color:#10b981;">
+                            <i data-feather="users"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-label">Totaal Gebruikers</span>
+                            <span class="stat-value">1.247</span>
+                            <span class="stat-change">+127 deze maand</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: rgba(245,158,11,0.1); color:#f59e0b;">
+                            <i data-feather="activity"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-label">Actieve Sessies</span>
+                            <span class="stat-value">342</span>
+                            <span class="stat-change">Real-time</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: rgba(59,130,246,0.1); color:#3b82f6;">
+                            <i data-feather="trending-up"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-label">Systeem Status</span>
+                            <span class="stat-value">99.8%</span>
+                            <span class="stat-change">Uptime</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 2rem;">
+                    <div class="card-header">
+                        <h2 class="card-title">Recente Bedrijven</h2>
+                        <button class="btn-primary btn-sm" onclick="showSection('companies')">
+                            Bekijk alle
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Bedrijfsnaam</th>
+                                    <th>Beheerder</th>
+                                    <th>Werknemers</th>
+                                    <th>Aangemaakt</th>
+                                    <th>Acties</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentCompaniesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-          </div>
-        </div>
 
-        <div id="users" class="section hidden">
-          <div class="page-header">
-            <h1 class="page-title">Gebruikers</h1>
-          </div>
-          <div class="card">
-            <p style="color: #666">
-              Hier zou een lijst van alle gebruikers over alle systemen heen
-              komen.
-            </p>
-          </div>
-        </div>
-      </main>
+            <!-- ========== COMPANIES SECTION ========== -->
+            <div id="companies" class="section hidden">
+                <div class="page-header">
+                    <h1 class="page-title">Bedrijven Beheer</h1>
+                    <button class="btn-primary btn-sm" onclick="openAddCompanyModal()">
+                        <i data-feather="plus"></i> Bedrijf Aanmaken
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Bedrijfsnaam</th>
+                                    <th>Beheerder</th>
+                                    <th>Email</th>
+                                    <th>Werknemers</th>
+                                    <th>Status</th>
+                                    <th>Acties</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allCompaniesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== USERS SECTION (FIXED) ========== -->
+            <div id="users" class="section hidden">
+                <div class="page-header">
+                    <h1 class="page-title">Gebruikers</h1>
+                </div>
+
+                <div class="card">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Naam</th>
+                                    <th>Email</th>
+                                    <th>Rol</th>
+                                    <th>Bedrijf ID</th>
+                                    <th>Aangemaakt</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allUsersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
     </div>
 
     <script src="js/developer-dashboard.js"></script>
     <script>
-      feather.replace();
+        feather.replace();
     </script>
-  </body>
+</body>
 </html>

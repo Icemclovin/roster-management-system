@@ -1,255 +1,475 @@
-// --- Mock Data ---
+// ====================================================================
+// EMPLOYER DASHBOARD – COMPLETELY DATABASE DRIVEN
+// ====================================================================
 
-const upcomingShifts = [
-    { employee: 'John Smith', role: 'Manager', time: '08:00 - 16:00' },
-    { employee: 'Sarah Johnson', role: 'Staff', time: '12:00 - 20:00' },
-    { employee: 'Mike Davis', role: 'Staff', time: '08:00 - 16:00' },
-    { employee: 'Emma Wilson', role: 'Supervisor', time: '16:00 - 00:00' },
-];
+// LET OP: correcte pad naar jouw API map!
+const API_BASE = "/roster-management-system-main/api/";
+let user = null;
+let currentWeek = getISOWeek(new Date());
 
-const recentActivity = [
-    { text: 'Sarah Johnson ziek gemeld', time: '2 uur geleden' },
-    { text: 'Nieuwe werknemer toegevoegd: Alex', time: '5 uur geleden' },
-    { text: 'Rooster volgende week gepubliceerd', time: '1 dag geleden' },
-];
+// Init
+document.addEventListener("DOMContentLoaded", initEmployerDashboard);
 
-const employees = [
-    { name: 'John Smith', email: 'john@company.com', role: 'Manager', status: 'Actief' },
-    { name: 'Sarah Johnson', email: 'sarah@company.com', role: 'Staff', status: 'Actief' },
-    { name: 'Mike Davis', email: 'mike@company.com', role: 'Staff', status: 'Actief' },
-    { name: 'Alex Brown', email: 'alex@company.com', role: 'Staff', status: 'Ziek' },
-];
+function initEmployerDashboard() {
+    user = JSON.parse(localStorage.getItem("user"));
 
-const roles = [
-    { name: 'Admin', desc: 'Volledige toegang', color: '#ef4444' },
-    { name: 'Manager', desc: 'Beheer roosters en personeel', color: '#f59e0b' },
-    { name: 'Employee', desc: 'Basis toegang tot eigen rooster', color: '#10b981' },
-];
-
-let scheduleData = [
-    { name: 'John Smith', role: 'Manager', ma: '09:00 - 17:00', di: '09:00 - 17:00', wo: '-', do: '12:00 - 20:00', vr: '09:00 - 17:00', za: '-', zo: '-' },
-    { name: 'Sarah Johnson', role: 'Staff', ma: '09:00 - 17:00', di: '09:00 - 17:00', wo: '-', do: '12:00 - 20:00', vr: '09:00 - 17:00', za: '-', zo: '-' },
-    { name: 'Mike Davis', role: 'Staff', ma: '09:00 - 17:00', di: '09:00 - 17:00', wo: '-', do: '12:00 - 20:00', vr: '09:00 - 17:00', za: '-', zo: '-' },
-    { name: 'Emma Wilson', role: 'Supervisor', ma: '09:00 - 17:00', di: '09:00 - 17:00', wo: '-', do: '12:00 - 20:00', vr: '09:00 - 17:00', za: '-', zo: '-' },
-];
-
-// --- API Functions ---
-
-async function fetchCompaniesData() {
-    try {
-        const res = await fetch('api/companies.php', { cache: 'no-store' });
-        if (!res.ok) throw new Error('Network error');
-        const json = await res.json();
-        return json.data || [];
-    } catch (err) {
-        console.warn('[employer-dashboard] API error:', err);
-        return [];
+    if (!user || user.role !== "employer") {
+        window.location.href = "login.html";
+        return;
     }
+
+    loadCompanyInfo();
+    loadDashboardCounters();
+    loadUpcomingShifts();
+    loadRecentActivity();
+    loadEmployeesTable();
+    loadWeeklySchedule();
+    loadSickReports();
+
+    showSection("dashboard");
 }
 
-// --- Functies ---
 
+
+// ====================================================================
+// NAVIGATION
+// ====================================================================
 function showSection(sectionId) {
-    // Verberg alle secties
-    document.querySelectorAll('.section').forEach(el => el.classList.add('hidden'));
-    
-    // Toon doel sectie
-    const target = document.getElementById(sectionId);
-    if(target) target.classList.remove('hidden');
+    document.querySelectorAll(".section").forEach(s =>
+        s.classList.add("hidden")
+    );
+    const section = document.getElementById(sectionId);
+    if (section) section.classList.remove("hidden");
 
-    // Update Navigatie
-    document.querySelectorAll('.sidebar-nav a').forEach(link => link.classList.remove('active'));
-    const activeLink = document.getElementById('nav-' + sectionId);
-    if(activeLink) activeLink.classList.add('active');
+    document.querySelectorAll(".sidebar-nav a").forEach(a =>
+        a.classList.remove("active")
+    );
+    const nav = document.getElementById("nav-" + sectionId);
+    if (nav) nav.classList.add("active");
 }
 
-function loadData() {
-    // 1. Upcoming Shifts (Dashboard)
-    const shiftsBody = document.getElementById('upcomingShiftsBody');
-    if(shiftsBody) {
-        shiftsBody.innerHTML = upcomingShifts.map(shift => `
-            <tr>
-                <td><strong>${shift.employee}</strong></td>
-                <td><span class="badge badge-neutral">${shift.role}</span></td>
-                <td>${shift.time}</td>
-            </tr>
-        `).join('');
-    }
 
-    // 2. Recent Activity (Dashboard)
-    const activityList = document.getElementById('recentActivityBody');
-    if(activityList) {
-        activityList.innerHTML = recentActivity.map(act => `
-            <li class="activity-item">
-                <div class="activity-dot"></div>
-                <div>
-                    <div class="activity-text">${act.text}</div>
-                    <span class="activity-time">${act.time}</span>
-                </div>
-            </li>
-        `).join('');
-    }
 
-    // 3. Employees Table
-    const empBody = document.getElementById('employeesBody');
-    if(empBody) {
-        empBody.innerHTML = employees.map(emp => `
-            <tr>
-                <td><strong>${emp.name}</strong></td>
+// ====================================================================
+// 1. COMPANY INFO
+// ====================================================================
+async function loadCompanyInfo() {
+    try {
+        const res = await fetch(API_BASE + "companies.php");
+        const companies = await res.json();
+
+        const company = companies.find(c => c.id == user.company_id) || companies[0];
+
+        const nameEl = document.getElementById("companyName");
+        const adminEl = document.getElementById("companyAdmin");
+        const emailEl = document.getElementById("companyEmail");
+
+        if (nameEl) nameEl.textContent = company?.name || "Onbekend bedrijf";
+        if (adminEl) adminEl.textContent = company?.admin_name || "Onbekend";
+        if (emailEl) emailEl.textContent = company?.admin_email || "Geen e-mail";
+
+    } catch (err) {
+        console.error("Fout bij laden company info:", err);
+    }
+}
+
+
+
+// ====================================================================
+// 2. DASHBOARD STATS
+// ====================================================================
+async function loadDashboardCounters() {
+    const cid = user.company_id;
+
+    try {
+        // Users
+        const usersRes = await fetch(API_BASE + "users.php?company_id=" + cid);
+        const employees = await usersRes.json();
+        const empEl = document.getElementById("employeeCount");
+        if (empEl) empEl.textContent = employees.length;
+
+        // Shifts
+        const shiftRes = await fetch(API_BASE + "shifts.php?company_id=" + cid);
+        const shifts = await shiftRes.json();
+        const shiftEl = document.getElementById("shiftCount");
+        if (shiftEl) shiftEl.textContent = shifts.length;
+
+        // Sick Today
+        const today = new Date().toISOString().split("T")[0];
+        const sickRes = await fetch(API_BASE + "sick_reports.php?company_id=" + cid + "&status=sick");
+        const sick = await sickRes.json();
+        const sickToday = sick.filter(s => s.start_date === today);
+        const sickEl = document.getElementById("sickToday");
+        if (sickEl) sickEl.textContent = sickToday.length;
+
+    } catch (err) {
+        console.error("Fout bij counters:", err);
+    }
+}
+
+
+
+// ====================================================================
+// 3. UPCOMING SHIFTS (dashboard)
+// ====================================================================
+async function loadUpcomingShifts() {
+    const cid = user.company_id;
+
+    try {
+        const res = await fetch(API_BASE + "shifts.php?company_id=" + cid);
+        const shifts = await res.json();
+
+        const tbody = document.getElementById("upcomingShiftsBody");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+
+        const upcoming = shifts
+            .filter(s => new Date(s.shift_date) >= new Date())
+            .slice(0, 5);
+
+        if (!upcoming.length) {
+            tbody.innerHTML = `<tr><td colspan="3">Geen aankomende diensten</td></tr>`;
+            return;
+        }
+
+        upcoming.forEach(s => {
+            const tr = document.createElement("tr");
+            const empName = s.employee_name || s.user_name || "Onbekend";
+            tr.innerHTML = `
+                <td>${empName}</td>
+                <td>${s.role ?? "-"}</td>
+                <td>${formatDate(s.shift_date)} • ${s.start_time?.slice(0,5) ?? ""} - ${s.end_time?.slice(0,5) ?? ""}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        console.error("Fout bij upcoming shifts:", err);
+    }
+}
+
+
+
+// ====================================================================
+// 4. RECENT ACTIVITY (dashboard)
+// ====================================================================
+async function loadRecentActivity() {
+    const cid = user.company_id;
+
+    try {
+        const sickRes = await fetch(API_BASE + "sick_reports.php?company_id=" + cid);
+        const sick = await sickRes.json();
+
+        const list = document.getElementById("recentActivityBody");
+        if (!list) return;
+        list.innerHTML = "";
+
+        sick.slice(0, 6).forEach(s => {
+            const li = document.createElement("li");
+            const empName = s.employee_name || "Onbekende werknemer";
+            li.innerHTML = `
+                <strong>${empName}</strong> 
+                <span>${s.status === "sick" ? "Ziek gemeld" : "Hersteld"}</span>
+                <small>${formatDate(s.start_date)}</small>
+            `;
+            list.appendChild(li);
+        });
+    } catch (err) {
+        console.error("Fout bij recente activiteit:", err);
+    }
+}
+
+
+
+// ====================================================================
+// 5. EMPLOYEE TABLE
+// ====================================================================
+async function loadEmployeesTable() {
+    const cid = user.company_id;
+
+    try {
+        const res = await fetch(API_BASE + "users.php?company_id=" + cid);
+        const employees = await res.json();
+
+        const tbody = document.getElementById("employeesBody");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+
+        if (!employees.length) {
+            tbody.innerHTML = `<tr><td colspan="5">Geen werknemers gevonden</td></tr>`;
+            return;
+        }
+
+        employees.forEach(emp => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${emp.name}</td>
                 <td>${emp.email}</td>
                 <td>${emp.role}</td>
-                <td><span class="badge ${emp.status === 'Actief' ? 'badge-success' : 'badge-error'}">${emp.status}</span></td>
+                <td>${emp.status}</td>
                 <td>
-                    <button class="btn-secondary btn-sm" onclick="editEmployee('${emp.name}')">Bewerk</button>
-                    <button class="btn-secondary btn-sm" onclick="deleteEmployee('${emp.name}')" style="color: var(--error-color);">Verwijder</button>
+                    <button class="btn-secondary btn-sm" onclick="removeEmployee(${emp.id})">
+                        Verwijderen
+                    </button>
                 </td>
-            </tr>
-        `).join('');
-    }
-
-    // 4. Roles Grid
-    const rolesGrid = document.getElementById('rolesGrid');
-    if(rolesGrid) {
-        rolesGrid.innerHTML = roles.map(role => `
-            <div class="stat-card">
-                <div class="stat-icon" style="background: ${role.color}20; color: ${role.color}">
-                    <i data-feather="shield"></i>
-                </div>
-                <div class="stat-info">
-                    <span class="stat-value" style="font-size: 1.25rem">${role.name}</span>
-                    <span class="stat-label">${role.desc}</span>
-                </div>
-            </div>
-        `).join('');
-    }
-
-    // 5. Mock Rooster (Scheduling) - Simpel voorbeeld
-    const scheduleBody = document.getElementById('scheduleTableBody');
-    if(scheduleBody) {
-        // We gebruiken de employees array om rijen te maken
-        scheduleBody.innerHTML = scheduleData.map((emp, idx) => `
-            <tr>
-                <td><strong>${emp.name}</strong><br><span style="font-size:0.8em; color:#666">${emp.role}</span></td>
-                <td><span class="badge badge-info" onclick="editShift(${idx}, 'ma')" style="cursor: pointer;">${emp.ma}</span></td>
-                <td><span class="badge badge-info" onclick="editShift(${idx}, 'di')" style="cursor: pointer;">${emp.di}</span></td>
-                <td><span class="badge badge-info" onclick="editShift(${idx}, 'wo')" style="cursor: pointer;">${emp.wo}</span></td>
-                <td><span class="badge badge-info" onclick="editShift(${idx}, 'do')" style="cursor: pointer;">${emp.do}</span></td>
-                <td><span class="badge badge-warning" onclick="editShift(${idx}, 'vr')" style="cursor: pointer;">${emp.vr}</span></td>
-                <td><span class="badge badge-info" onclick="editShift(${idx}, 'za')" style="cursor: pointer;">${emp.za}</span></td>
-                <td><span class="badge badge-info" onclick="editShift(${idx}, 'zo')" style="cursor: pointer;">${emp.zo}</span></td>
-            </tr>
-        `).join('');
-    }
-
-    // Herlaad iconen
-    if (typeof feather !== 'undefined') {
-        feather.replace();
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        console.error("Fout bij laden werknemers:", err);
     }
 }
 
-function editShift(empIndex, day) {
-    const days = { ma: 'Maandag', di: 'Dinsdag', wo: 'Woensdag', do: 'Donderdag', vr: 'Vrijdag', za: 'Zaterdag', zo: 'Zondag' };
-    const emp = scheduleData[empIndex];
-    const currentShift = emp[day];
-    
-    const newShift = prompt(`Wijzig dienst ${days[day]} voor ${emp.name}:\n(bijv: 08:00 - 16:00 of -)`, currentShift);
-    
-    if (newShift !== null) {
-        emp[day] = newShift;
-        loadData();
-        alert('Dienst bijgewerkt!');
-    }
-}
+async function removeEmployee(id) {
+    if (!confirm("Weet je zeker dat je deze werknemer wilt verwijderen?")) return;
 
-function addEmployee() {
-    const name = prompt('Werknemernaam:');
-    if (!name) return;
-    
-    const email = prompt('Email adres:');
-    if (!email) return;
-    
-    const role = prompt('Rol (Manager/Staff/Supervisor):', 'Staff');
-    
-    // Voeg lokaal toe voor demo
-    const newEmployee = {
-        name: name,
-        email: email || name.toLowerCase().replace(/\s/g, '') + '@company.com',
-        role: role || 'Staff',
-        status: 'Actief'
-    };
-    
-    employees.push(newEmployee);
-    loadData();
-    alert('Werknemer toegevoegd!');
-}
-
-async function inviteEmployee() {
-    const name = prompt('Werknemernaam:');
-    if (!name) return;
-    
-    const email = prompt('Email adres:');
-    if (!email) return;
-    
-    const role = prompt('Rol (Manager/Staff/Employee):', 'Employee');
-    
     try {
-        const res = await fetch('api/send-invite.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+        await fetch(API_BASE + "users.php?id=" + id, { method: "DELETE" });
+        loadEmployeesTable();
+    } catch (err) {
+        console.error("Fout bij verwijderen werknemer:", err);
+        alert("Verwijderen mislukt.");
+    }
+}
+
+
+
+// ====================================================================
+// 5b. DIRECT TOEVOEGEN – addEmployee()
+// ====================================================================
+async function addEmployee() {
+    const name = prompt("Naam werknemer:");
+    const email = prompt("E-mail werknemer:");
+
+    if (!email) {
+        alert("Email is verplicht.");
+        return;
+    }
+
+    try {
+        const res = await fetch(API_BASE + "users.php", {
+            method: "POST",
             body: JSON.stringify({
-                name: name,
+                company_id: user.company_id,
+                name: name || email,
                 email: email,
-                role: role || 'Employee',
-                company_id: 1  // TODO: use actual company_id
+                role: "employee"
             })
         });
 
         const json = await res.json();
 
-        if (json.success) {
-            alert('Uitnodiging verstuurd naar ' + email + '!\n\nDe medewerker ontvangt een email met een link om het account aan te maken.');
-            // Voeg ook lokaal toe
-            const newEmployee = { name, email, role: role || 'Employee', status: 'Uitgenodigd' };
-            employees.push(newEmployee);
-            loadData();
-        } else {
-            alert('Fout bij verzenden uitnodiging: ' + json.error);
+        if (!json.success) {
+            alert(json.error || "Kon medewerker niet toevoegen.");
+            return;
         }
+
+        alert("Medewerker toegevoegd!");
+        loadEmployeesTable();
+
     } catch (err) {
-        alert('Netwerkfout: ' + err.message);
+        console.error("Serverfout bij toevoegen medewerker:", err);
+        alert("Serverfout bij toevoegen medewerker.");
+    }
+}
+window.addEmployee = addEmployee;   // zodat onclick in HTML werkt
+
+
+
+// ====================================================================
+// 6. WEEK PLANNING (schedule)
+// ====================================================================
+async function loadWeeklySchedule() {
+    const cid = user.company_id;
+
+    try {
+        const res = await fetch(API_BASE + "shifts.php?company_id=" + cid);
+        const shifts = await res.json();
+
+        const tbody = document.getElementById("scheduleTableBody");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+
+        // Filter op huidige week
+        const weekShifts = shifts.filter(s => getISOWeek(new Date(s.shift_date)) === currentWeek);
+
+        const grouped = {};
+        weekShifts.forEach(s => {
+            const name = s.employee_name || s.user_name || "Onbekend";
+            if (!grouped[name]) grouped[name] = {};
+            const day = new Date(s.shift_date).getDay(); // 0=zo .. 6=za
+            grouped[name][day] = s;
+        });
+
+        Object.keys(grouped).forEach(name => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td>${name}</td>`;
+
+            for (let day = 1; day <= 7; day++) {
+                const realDay = day % 7; // 1-6 blijft, 7 wordt 0 (zo)
+                const shift = grouped[name][realDay];
+
+                if (shift) {
+                    tr.innerHTML += `<td>${shift.start_time?.slice(0,5) ?? ""}<br>${shift.end_time?.slice(0,5) ?? ""}</td>`;
+                } else {
+                    tr.innerHTML += `<td>-</td>`;
+                }
+            }
+
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        console.error("Fout bij weekplanning:", err);
     }
 }
 
-function editEmployee(name) {
-    const emp = employees.find(e => e.name === name);
-    if (!emp) return;
-    
-    const newName = prompt('Werknemernaam:', emp.name);
-    if (!newName) return;
-    
-    emp.name = newName;
-    emp.email = prompt('Email:', emp.email);
-    emp.role = prompt('Rol:', emp.role);
-    
-    loadData();
-    alert('Werknemer bijgewerkt!');
+function getISOWeek(date) {
+    return getWeekNumber(date)[1];
 }
 
-function deleteEmployee(name) {
-    if (!confirm('Weet je zeker dat je deze werknemer wilt verwijderen?')) return;
-    
-    const idx = employees.findIndex(e => e.name === name);
-    if (idx > -1) {
-        employees.splice(idx, 1);
-        loadData();
-        alert('Werknemer verwijderd!');
+function getWeekNumber(dt) {
+    dt = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+    dt.setUTCDate(dt.getUTCDate() + 4 - (dt.getUTCDay() || 7));
+    let yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+    let weekNo = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+    return [dt.getUTCFullYear(), weekNo];
+}
+
+
+
+// ====================================================================
+// 7. SICK REPORTS (sickLeave section)
+// ====================================================================
+async function loadSickReports() {
+    const cid = user.company_id;
+
+    try {
+        const res = await fetch(API_BASE + "sick_reports.php?company_id=" + cid);
+        const sick = await res.json();
+
+        const tbody = document.getElementById("sickLeaveBody");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+
+        if (!sick.length) {
+            tbody.innerHTML = `<tr><td colspan="5">Geen ziekmeldingen</td></tr>`;
+            return;
+        }
+
+        sick.forEach(s => {
+            const tr = document.createElement("tr");
+            const empName = s.employee_name || "Onbekende werknemer";
+            tr.innerHTML = `
+                <td>${empName}</td>
+                <td>-</td>
+                <td>${formatDate(s.start_date)}</td>
+                <td>${s.end_date ? formatDate(s.end_date) : "-"}</td>
+                <td>${s.status}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        console.error("Fout bij ziekmeldingen:", err);
     }
 }
 
-// Init
-document.addEventListener('DOMContentLoaded', () => {
-    loadData();
-    
-    // Check of we al op een specifieke tab moeten zitten (optioneel) of toon dashboard
-    showSection('dashboard');
-});
+
+
+// ====================================================================
+// HELPERS
+// ====================================================================
+function formatDate(d) {
+    const date = new Date(d);
+    return isNaN(date) ? d : date.toLocaleDateString("nl-NL");
+}
+
+// ==============================================
+// MODAL OPENEN
+// ==============================================
+async function openAddShiftModal() {
+
+    // modal tonen
+    document.getElementById("shiftModal").classList.remove("hidden");
+   
+
+    // werknemers ophalen (alleen binnen eigen bedrijf)
+    const res = await fetch(API_BASE + "users.php?company_id=" + user.company_id);
+    const employees = await res.json();
+
+    const select = document.getElementById("shiftEmployee");
+    select.innerHTML = "";
+
+    employees.forEach(e => {
+        if (e.role === "employee") {
+            select.innerHTML += `<option value="${e.id}">${e.name}</option>`;
+        }
+    });
+
+    // standaard datum = vandaag
+    document.getElementById("shiftDate").value = new Date().toISOString().split("T")[0];
+}
+
+function closeShiftModal() {
+    document.getElementById("shiftModal").classList.add("hidden");
+}
+// ==============================================
+// DIENST OPSLAAN
+// ==============================================
+async function saveShift() {
+
+    const employee_id = document.getElementById("shiftEmployee").value;
+    const shift_date  = document.getElementById("shiftDate").value;
+    const start_time  = document.getElementById("shiftStart").value;
+    const end_time    = document.getElementById("shiftEnd").value;
+    const role        = document.getElementById("shiftRole").value;
+
+    if (!employee_id || !shift_date || !start_time || !end_time) {
+        alert("Vul alle verplichte velden in.");
+        return;
+    }
+
+    // Debug: laat zien wat we versturen
+    console.log("SHIFT PAYLOAD:", {
+        company_id: user.company_id,
+        employee_id,
+        user_id: employee_id,       // <- extra voor oude PHP
+        shift_date,
+        start_time,
+        end_time,
+        role
+    });
+
+    try {
+        const res = await fetch(API_BASE + "shifts.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                company_id: user.company_id,
+                employee_id: employee_id, // voor nieuwe shifts.php
+                user_id: employee_id,     // voor oude shifts.php (fallback)
+                shift_date: shift_date,
+                start_time: start_time,
+                end_time: end_time,
+                role: role
+            })
+        });
+
+        const json = await res.json();
+
+        if (!json.success) {
+            alert(json.error || "Fout bij opslaan dienst.");
+            return;
+        }
+
+        alert("Dienst succesvol ingepland!");
+        closeShiftModal();
+        loadWeeklySchedule(); // rooster refreshen
+
+    } catch (err) {
+        console.error("Fout bij saveShift:", err);
+        alert("Serverfout bij opslaan dienst.");
+    }
+}
+
+window.saveShift = saveShift;

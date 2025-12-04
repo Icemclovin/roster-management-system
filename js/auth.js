@@ -1,93 +1,104 @@
-// Lightweight auth with real API + demo fallback
-console.log('[auth.js] loading');
-const form = document.querySelector('.auth-form');
-const emailInput = document.getElementById('email');
-const passwordInput = document.getElementById('password');
+// ===========================
+// AUTH.JS – Login & Register
+// ===========================
 
-if (!form) {
-    console.error('[auth.js] form .auth-form not found');
+const API_BASE = "/roster-management-system-main/api/";
+
+
+
+// Opslaan in localStorage
+function saveUserSession(user) {
+    localStorage.setItem("user", JSON.stringify(user));
 }
 
-function doLoginRedirect(email) {
-    if (email === 'developer@mail.com') return 'developer-dashboard.html';
-    if (email === 'employer@mail.com') return 'employer-dashboard.html';
-    if (email === 'employee@mail.com') return 'employee-dashboard.html';
-    return null;
+// Ophalen
+function getUserSession() {
+    return JSON.parse(localStorage.getItem("user"));
 }
 
-if (form) {
-    form.addEventListener('submit', async function(e) {
-        e.preventDefault();
-
-        const email = (emailInput?.value || '').trim();
-        const password = (passwordInput?.value || '').trim();
-
-        console.log('[auth] submit', { email, passwordProvided: !!password });
-
-        if(!email || !password) {
-            alert('Vul zowel email als wachtwoord in!');
-            return;
-        }
-
-        // Try real API login first
-        try {
-            const res = await fetch('api/login.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password })
-            });
-
-            const json = await res.json();
-
-            if (json.success) {
-                console.log('[auth] API login success, redirecting to', json.redirect);
-                window.location.href = json.redirect;
-                return;
-            } else {
-                // API failed, try demo fallback
-                console.log('[auth] API login failed, trying demo fallback');
-            }
-        } catch (err) {
-            console.warn('[auth] API error, trying demo fallback:', err);
-        }
-
-        // Demo fallback
-        const demoRedirect = doLoginRedirect(email);
-        if (demoRedirect && password === 'demo123') {
-            console.log('[auth] demo login success, redirecting to', demoRedirect);
-            window.location.href = demoRedirect;
-            return;
-        }
-
-        alert('Ongeldige inloggegevens');
-        form.reset();
-    });
+// Uitloggen
+function logout() {
+    localStorage.removeItem("user");
+    window.location.href = "login.html";
 }
 
-// Helper to trigger a proper form submit (uses requestSubmit when available)
-function triggerSubmit() {
-    if (!form) return;
-    if (typeof form.requestSubmit === 'function') {
-        form.requestSubmit();
-    } else {
-        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    }
-}
+// --------------------------------------------
+// LOGIN
+// --------------------------------------------
+async function login(event) {
+    event.preventDefault();
 
-// Demo buttons (guard for missing elements)
-['demo-developer','demo-employer','demo-employee'].forEach(id => {
-    const btn = document.getElementById(id);
-    if (!btn) {
-        console.warn('[auth.js] demo button not found:', id);
+    const email = document.querySelector("#email").value.trim();
+    const password = document.querySelector("#password").value;
+
+    if (!email || !password) {
+        alert("Vul alle velden in!");
         return;
     }
-    btn.addEventListener('click', () => {
-        if (!emailInput || !passwordInput) return;
-        if (id === 'demo-developer') emailInput.value = 'developer@mail.com';
-        if (id === 'demo-employer') emailInput.value = 'employer@mail.com';
-        if (id === 'demo-employee') emailInput.value = 'employee@mail.com';
-        passwordInput.value = 'demo123';
-        console.log('[auth] demo button clicked:', id, '->', emailInput.value);
-        triggerSubmit();
+
+    const response = await fetch(API_BASE + "login.php", {
+        method: "POST",
+        body: JSON.stringify({ email, password })
     });
-});
+
+    const data = await response.json();
+
+    if (!data.success) {
+        alert(data.error || "Login mislukt.");
+        return;
+    }
+
+    saveUserSession(data.user);
+
+    // ROUTING
+    switch (data.user.role) {
+        case "developer":
+            window.location.href = "developer-dashboard.html";
+            break;
+        case "employer":
+            window.location.href = "employer-dashboard.html";
+            break;
+        default:
+            window.location.href = "employee-dashboard.html";
+    }
+}
+
+// --------------------------------------------
+// REGISTER
+// --------------------------------------------
+async function registerUser(event) {
+    event.preventDefault();
+
+    const name = document.querySelector("#name").value.trim();
+    const email = document.querySelector("#email").value.trim();
+    const password = document.querySelector("#password").value;
+
+    if (!name || !email || !password) {
+        alert("Vul alle velden in!");
+        return;
+    }
+
+    const response = await fetch(API_BASE + "register.php", {
+        method: "POST",
+        body: JSON.stringify({
+            name,
+            email,
+            password,
+            role: "employee"
+        })
+    });
+
+    const data = await response.json();
+
+    if (!data.success) {
+        alert(data.error || "Registratie mislukt.");
+        return;
+    }
+
+    alert("Account succesvol aangemaakt!");
+    window.location.href = "login.html";
+}
+
+window.login = login;
+window.registerUser = registerUser;
+window.logout = logout;

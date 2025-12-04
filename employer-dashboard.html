@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="nl" data-theme="light">
   <head>
@@ -10,123 +9,91 @@
     <link rel="stylesheet" href="css/employee-dashboard.css" />
     <script src="https://unpkg.com/feather-icons"></script>
   </head>
+
   <body>
     <div class="layout">
+
+      <!-- SIDEBAR -->
       <aside class="sidebar">
         <div class="sidebar-logo">LM</div>
         <nav class="sidebar-nav">
           <ul>
-            <li>
-              <a
-                href="#"
-                onclick="showSection('dashboard')"
-                class="active"
-                id="nav-dashboard"
-                ><i data-feather="home"></i> Dashboard</a
-              >
-            </li>
-            <li>
-              <a href="#" onclick="showSection('employees')" id="nav-employees"
-                ><i data-feather="users"></i> Werknemers</a
-              >
-            </li>
-            <li>
-              <a
-                href="#"
-                onclick="showSection('scheduling')"
-                id="nav-scheduling"
-                ><i data-feather="calendar"></i> Planning</a
-              >
-            </li>
-            <li>
-              <a href="#" onclick="showSection('roles')" id="nav-roles"
-                ><i data-feather="shield"></i> Rollen</a
-              >
-            </li>
-            <li>
-              <a href="#" onclick="showSection('sickLeave')" id="nav-sickLeave"
-                ><i data-feather="activity"></i> Verzuim</a
-              >
-            </li>
-            <li>
-              <a href="login.html"><i data-feather="log-out"></i> Uitloggen</a>
-            </li>
+            <li><a href="#" onclick="showSection('dashboard')" class="active" id="nav-dashboard"><i data-feather="home"></i> Dashboard</a></li>
+            <li><a href="#" onclick="showSection('employees')" id="nav-employees"><i data-feather="users"></i> Werknemers</a></li>
+            <li><a href="#" onclick="showSection('scheduling')" id="nav-scheduling"><i data-feather="calendar"></i> Planning</a></li>
+            <li><a href="#" onclick="showSection('roles')" id="nav-roles"><i data-feather="shield"></i> Rollen</a></li>
+            <li><a href="#" onclick="showSection('sickLeave')" id="nav-sickLeave"><i data-feather="activity"></i> Verzuim</a></li>
+            <li><a href="login.html"><i data-feather="log-out"></i> Uitloggen</a></li>
           </ul>
         </nav>
       </aside>
 
+      <!-- MAIN CONTENT -->
       <main class="main-content">
+
+        <!-- DASHBOARD -->
         <div id="dashboard" class="section">
           <div class="page-header">
             <h1 class="page-title">Employer Dashboard</h1>
             <p class="page-description">Overzicht van personeel en planning.</p>
           </div>
 
+          <!-- 4 STATISTICS -->
           <div class="stats-grid">
+
             <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(79, 70, 229, 0.1); color: #4f46e5"
-              >
+              <div class="stat-icon" style="background: rgba(79, 70, 229, 0.1); color: #4f46e5;">
                 <i data-feather="users"></i>
               </div>
               <div class="stat-info">
                 <span class="stat-label">Totaal Werknemers</span>
-                <span class="stat-value">5</span>
-                <span class="stat-change">+2 deze week</span>
+                <span class="stat-value" id="employeeCount">0</span>
+                <span class="stat-change" id="employeeTrend">+0 deze week</span>
               </div>
             </div>
+
             <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(16, 185, 129, 0.1); color: #10b981"
-              >
+              <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
                 <i data-feather="calendar"></i>
               </div>
               <div class="stat-info">
                 <span class="stat-label">Ingeplande Diensten</span>
-                <span class="stat-value">128</span>
+                <span class="stat-value" id="shiftCount">0</span>
                 <span class="stat-change">Deze week</span>
               </div>
             </div>
+
             <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(245, 158, 11, 0.1); color: #f59e0b"
-              >
+              <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
                 <i data-feather="clock"></i>
               </div>
               <div class="stat-info">
                 <span class="stat-label">Open Diensten</span>
-                <span class="stat-value">7</span>
+                <span class="stat-value" id="openShiftCount">0</span>
                 <span class="stat-change">Vereisen actie</span>
               </div>
             </div>
+
             <div class="stat-card">
-              <div
-                class="stat-icon"
-                style="background: rgba(239, 68, 68, 0.1); color: #ef4444"
-              >
+              <div class="stat-icon" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;">
                 <i data-feather="alert-circle"></i>
               </div>
               <div class="stat-info">
                 <span class="stat-label">Ziek Vandaag</span>
-                <span class="stat-value">3</span>
-                <span class="stat-change">6.7% van personeel</span>
+                <span class="stat-value" id="sickCount">0</span>
+                <span class="stat-change" id="sickPercentage">0% van personeel</span>
               </div>
             </div>
+
           </div>
 
+          <!-- UPCOMING SHIFTS + ACTIVITY -->
           <div class="content-grid" style="margin-top: 2rem">
+            <!-- UPCOMING SHIFTS TABLE -->
             <div class="card">
               <div class="card-header">
                 <h2 class="card-title">Aankomende Diensten</h2>
-                <button
-                  class="btn-primary btn-sm"
-                  onclick="showSection('scheduling')"
-                >
-                  Bekijk alles
-                </button>
+                <button class="btn-primary btn-sm" onclick="showSection('scheduling')">Bekijk alles</button>
               </div>
               <div class="table-container">
                 <table>
@@ -142,33 +109,34 @@
               </div>
             </div>
 
+            <!-- RECENT ACTIVITY -->
             <div class="card">
               <div class="card-header">
                 <h2 class="card-title">Recente Activiteit</h2>
               </div>
               <ul class="activity-list" id="recentActivityBody"></ul>
             </div>
+
           </div>
         </div>
 
+        <!-- EMPLOYEES -->
         <div id="employees" class="section hidden">
           <div class="page-header">
             <h1 class="page-title">Werknemers Beheer</h1>
             <div style="display: flex; gap: 0.5rem;">
-              <button
-                class="btn-primary btn-sm"
-                onclick="inviteEmployee()"
-              >
-                <i data-feather="mail"></i> Uitnodiging Versturen
-              </button>
-              <button
-                class="btn-secondary btn-sm"
-                onclick="addEmployee()"
-              >
-                <i data-feather="plus"></i> Direct Toevoegen
-              </button>
+              <button class="btn-primary btn-sm" onclick="inviteEmployee()"><i data-feather="mail"></i> Uitnodiging Versturen</button>
+             <button
+  class="btn-secondary btn-sm"
+  onclick="addEmployee()"
+>
+  <i data-feather="plus"></i> Direct Toevoegen
+</button>
+
+
             </div>
           </div>
+
           <div class="card">
             <div class="table-container">
               <table>
@@ -187,43 +155,150 @@
           </div>
         </div>
 
-        <div id="scheduling" class="section hidden">
-          <div class="page-header">
-            <h1 class="page-title">Personeelsplanning</h1>
-            <p class="page-description">Beheer diensten en roosters.</p>
-          </div>
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">Deze Week</h2>
-              <div>
-                <button class="btn-secondary btn-sm">
-                  <i data-feather="chevron-left"></i>
-                </button>
-                <button class="btn-secondary btn-sm">
-                  <i data-feather="chevron-right"></i>
-                </button>
-              </div>
-            </div>
-            <div class="table-container">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Werknemer</th>
-                    <th>Ma</th>
-                    <th>Di</th>
-                    <th>Wo</th>
-                    <th>Do</th>
-                    <th>Vr</th>
-                    <th>Za</th>
-                    <th>Zo</th>
-                  </tr>
-                </thead>
-                <tbody id="scheduleTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        <!-- SCHEDULING -->
+   <!-- WERKNEMERS -->
+<div id="employees" class="section hidden">
+  <div class="page-header">
+    <h1 class="page-title">Werknemers Beheer</h1>
+  </div>
 
+  <div class="card">
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Naam</th>
+            <th>Email</th>
+            <th>Rol</th>
+            <th>Status</th>
+            <th>Acties</th>
+          </tr>
+        </thead>
+        <tbody id="employeesBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+<!-- ================================================================= -->
+<!--                         PERSONEELSPLANNING                         -->
+<!-- ================================================================= -->
+<div id="scheduling" class="section hidden">
+  <div class="page-header">
+    <h1 class="page-title">Personeelsplanning</h1>
+    <p class="page-description">Beheer diensten en roosters.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Deze Week</h2>
+
+      <div style="display: flex; gap: 0.5rem; align-items: center;">
+
+        <!-- Vorige week -->
+        <button class="btn-secondary btn-sm" onclick="previousWeek()">
+          <i data-feather="chevron-left"></i>
+        </button>
+
+        <!-- Volgende week -->
+        <button class="btn-secondary btn-sm" onclick="nextWeek()">
+          <i data-feather="chevron-right"></i>
+        </button>
+
+        <!-- Dienst inplannen (enige knop die moet bestaan!) -->
+        <button class="btn-primary btn-sm" onclick="openAddShiftModal()">
+          <i data-feather="plus"></i> Dienst Inplannen
+        </button>
+
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Werknemer</th>
+            <th>Ma</th>
+            <th>Di</th>
+            <th>Wo</th>
+            <th>Do</th>
+            <th>Vr</th>
+            <th>Za</th>
+            <th>Zo</th>
+          </tr>
+        </thead>
+
+        <tbody id="scheduleTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<!-- ========================================================= -->
+<!-- MODAL: DIENST INPLANNEN -->
+<!-- ========================================================= -->
+<div id="shiftModal" class="modal hidden">
+  <div class="modal-content">
+    
+    <h2>Dienst Inplannen</h2>
+
+    <label>Werknemer</label>
+    <select id="shiftEmployee"></select>
+
+    <label>Datum</label>
+    <input type="date" id="shiftDate">
+
+    <label>Starttijd</label>
+    <input type="time" id="shiftStart">
+
+    <label>Eindtijd</label>
+    <input type="time" id="shiftEnd">
+
+    <label>Rol (optioneel)</label>
+    <input type="text" id="shiftRole" placeholder="Bijv. Kassamedewerker">
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeShiftModal()">Annuleren</button>
+      <button class="btn-primary" onclick="saveShift()">Opslaan</button>
+    </div>
+
+  </div>
+</div>
+
+<style>
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal.hidden {
+  display: none;
+}
+
+.modal-content {
+  background: white;
+  padding: 2rem;
+  border-radius: 10px;
+  width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+</style>
+
+
+
+
+        <!-- ROLES -->
         <div id="roles" class="section hidden">
           <div class="page-header">
             <h1 class="page-title">Rollen & Rechten</h1>
@@ -231,14 +306,17 @@
           <div class="stats-grid" id="rolesGrid"></div>
         </div>
 
+        <!-- SICK LEAVE -->
         <div id="sickLeave" class="section hidden">
           <div class="page-header">
             <h1 class="page-title">Verzuim Inzichten</h1>
           </div>
+
           <div class="card">
             <div class="card-header">
               <h2 class="card-title">Recente Meldingen</h2>
             </div>
+
             <div class="table-container">
               <table>
                 <thead>
@@ -255,12 +333,12 @@
             </div>
           </div>
         </div>
+
       </main>
     </div>
 
     <script src="js/employer-dashboard.js"></script>
-    <script>
-      feather.replace();
-    </script>
+    <script>feather.replace();</script>
   </body>
 </html>
+

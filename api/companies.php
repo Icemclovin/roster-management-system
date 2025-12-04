@@ -1,68 +1,138 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
-require_once __DIR__ . '/db.php';
+require_once "db.php";
 
 $pdo = getPDO();
-$action = $_GET['action'] ?? 'list';
+$method = $_SERVER["REQUEST_METHOD"];
 
-try {
-    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        if ($action === 'recent') {
-            $stmt = $pdo->prepare('SELECT id, name, admin, email, employees, created_at, status FROM companies ORDER BY datetime(created_at) DESC LIMIT 5');
-            $stmt->execute();
-            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            echo json_encode(['data' => $rows]);
-            exit;
-        }
+// ================================
+// GET → 2 modes
+// 1) all companies (developer)
+// 2) single company (employer)
+// ================================
+if ($method === "GET") {
 
-        // default: list all
-        $stmt = $pdo->prepare('SELECT id, name, admin, email, employees, created_at, status FROM companies ORDER BY name');
-        $stmt->execute();
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        echo json_encode(['data' => $rows]);
-        exit;
+    // 1) Developer → alle bedrijven
+    if (isset($_GET["all"]) || !isset($_GET["id"])) {
+
+        $stmt = $pdo->query("
+            SELECT 
+                c.*,
+                (SELECT COUNT(*) FROM users u WHERE u.company_id = c.id) AS employees_count
+            FROM companies c
+            ORDER BY c.id DESC
+        ");
+
+        json_response($stmt->fetchAll());
     }
 
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        // create new company
-        $body = get_json_body();
-        $name = $body['name'] ?? null;
-        if (!$name) {
-            http_response_code(400);
-            echo json_encode(['error' => 'Name is required']);
-            exit;
-        }
+    // 2) Employer → specifiek bedrijf opvragen
+    if (isset($_GET["id"])) {
 
-        $admin = $body['admin'] ?? null;
-        $email = $body['email'] ?? null;
-        $employees = isset($body['employees']) ? (int)$body['employees'] : 0;
+        $stmt = $pdo->prepare("
+            SELECT 
+                c.*,
+                (SELECT COUNT(*) FROM users u WHERE u.company_id = c.id) AS employees_count
+            FROM companies c
+            WHERE id = :id
+            LIMIT 1
+        ");
 
-        $stmt = $pdo->prepare('INSERT INTO companies (name, admin, email, employees, created_at, status) VALUES (:name, :admin, :email, :employees, datetime("now"), :status)');
-        $stmt->execute([
-            ':name' => $name,
-            ':admin' => $admin,
-            ':email' => $email,
-            ':employees' => $employees,
-            ':status' => 'active'
-        ]);
-
-        $id = $pdo->lastInsertId();
-        $stmt = $pdo->prepare('SELECT id, name, admin, email, employees, created_at, status FROM companies WHERE id = :id');
-        $stmt->execute([':id' => $id]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        http_response_code(201);
-        echo json_encode(['data' => $row]);
-        exit;
+        $stmt->execute([":id" => intval($_GET["id"])]);
+        json_response($stmt->fetch());
     }
 
-    // Method not allowed
-    http_response_code(405);
-    echo json_encode(['error' => 'Method not allowed']);
-
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(['error' => 'Server error', 'message' => $e->getMessage()]);
+    json_response(["error" => "Ongeldige GET request."], 400);
 }
 
+
+
+// ================================
+// POST → nieuw bedrijf toevoegen
+// ================================
+if ($method === "POST") {
+
+    $data = get_json_body();
+
+    if (empty($data["name"])) {
+        json_response(["error" => "Bedrijfsnaam is verplicht."], 400);
+    }
+
+    $stmt = $pdo->prepare("
+        INSERT INTO companies (name, admin_name, admin_email, status)
+        VALUES (:name, :admin_name, :admin_email, 'active')
+    ");
+
+    $stmt->execute([
+        ":name"        => $data["name"],
+        ":admin_name"  => $data["admin_name"] ?? "",
+        ":admin_email" => $data["admin_email"] ?? ""
+    ]);
+
+    $newId = $pdo->lastInsertId();
+
+    json_response([
+        "success" => true,
+        "company_id" => $newId
+    ]);
+}
+
+
+
+// ================================
+// PUT → bedrijf bijwerken
+// ================================
+if ($method === "PUT") {
+    $data = get_json_body();
+
+    if (empty($data["id"])) {
+        json_response(["error" => "id verplicht."], 400);
+    }
+
+    $stmt = $pdo->prepare("
+        UPDATE companies
+        SET name = :name,
+            admin_name = :admin_name,
+            admin_email = :admin_email
+        WHERE id = :id
+    ");
+
+    $stmt->execute([
+        ":id" => $data["id"],
+        ":name" => $data["name"],
+        ":admin_name" => $data["admin_name"],
+        ":admin_email" => $data["admin_email"]
+    ]);
+
+    json_response(["success" => true]);
+}
+
+
+
+// ================================
+// DELETE → bedrijf verwijderen
+// ================================
+if ($method === "DELETE") {
+
+    if (!isset($_GET["id"])) {
+        json_response(["error" => "id ontbreekt."], 400);
+    }
+
+    $id = intval($_GET["id"]);
+
+    // Verwijderen van bedrijf + users hoort afhankelijk van jouw logica te zijn
+    // Voor nu: EERST users verwijderen
+    $pdo->prepare("DELETE FROM users WHERE company_id = ?")->execute([$id]);
+
+    // Daarna company
+    $pdo->prepare("DELETE FROM companies WHERE id = ?")->execute([$id]);
+
+    json_response(["success" => true]);
+}
+
+
+
+// ================================
+// fallback
+// ================================
+json_response(["error" => "Ongeldige request-methode."], 405);
 ?>

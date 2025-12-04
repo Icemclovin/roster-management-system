@@ -1,69 +1,73 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
-require_once __DIR__ . '/db.php';
+require_once "db.php";
 
 $pdo = getPDO();
+$data = get_json_body();
 
-try {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $body = get_json_body();
-        $email = $body['email'] ?? null;
-        $password = $body['password'] ?? null;
-
-        if (!$email || !$password) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Email and password are required']);
-            exit;
-        }
-
-        // Find user by email
-        $stmt = $pdo->prepare('SELECT id, name, email, role, password FROM users WHERE email = :email');
-        $stmt->execute([':email' => $email]);
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$user) {
-            http_response_code(401);
-            echo json_encode(['success' => false, 'error' => 'Invalid email or password']);
-            exit;
-        }
-
-        // Verify password
-        if (!password_verify($password, $user['password'])) {
-            http_response_code(401);
-            echo json_encode(['success' => false, 'error' => 'Invalid email or password']);
-            exit;
-        }
-
-        // Login successful - determine redirect role
-        $redirectRole = $user['role'];
-        if ($redirectRole === 'Admin') {
-            $redirectRole = 'Developer';
-        } elseif (!in_array($redirectRole, ['Developer', 'Employer', 'Employee'])) {
-            $redirectRole = 'Employee';
-        }
-
-        http_response_code(200);
-        echo json_encode([
-            'success' => true,
-            'message' => 'Login successful',
-            'user' => [
-                'id' => $user['id'],
-                'name' => $user['name'],
-                'email' => $user['email'],
-                'role' => $user['role']
-            ],
-            'redirect' => $redirectRole === 'Developer' ? 'developer-dashboard.html' : ($redirectRole === 'Employer' ? 'employer-dashboard.html' : 'employee-dashboard.html')
-        ]);
-        exit;
-    }
-
-    // Method not allowed
-    http_response_code(405);
-    echo json_encode(['success' => false, 'error' => 'Method not allowed']);
-
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Server error', 'message' => $e->getMessage()]);
+// ----------------------------------------------
+// VALIDATIE
+// ----------------------------------------------
+if (!isset($data["email"]) || !isset($data["password"])) {
+    json_response([
+        "success" => false,
+        "error" => "Email en wachtwoord zijn verplicht."
+    ], 400);
 }
 
-?>
+$email = trim($data["email"]);
+$password = trim($data["password"]);
+
+// ----------------------------------------------
+// 1) USER OPHALEN
+// ----------------------------------------------
+$stmt = $pdo->prepare("
+    SELECT id, company_id, name, email, role, password_hash, status
+    FROM users
+    WHERE email = :email
+    LIMIT 1
+");
+
+$stmt->execute([":email" => $email]);
+$user = $stmt->fetch();
+
+if (!$user) {
+    json_response([
+        "success" => false,
+        "error" => "Onjuiste email of wachtwoord."
+    ], 401);
+}
+
+// ----------------------------------------------
+// 2) ACTIEF ACCOUNT?
+// ----------------------------------------------
+if ($user["status"] !== "active") {
+    json_response([
+        "success" => false,
+        "error" => "Account is niet actief."
+    ], 403);
+}
+
+// ----------------------------------------------
+// 3) PASSWORD CHECK
+// ----------------------------------------------
+if (!password_verify($password, $user["password_hash"])) {
+    json_response([
+        "success" => false,
+        "error" => "Onjuiste email of wachtwoord."
+    ], 401);
+}
+
+// ----------------------------------------------
+// 4) SUCCES → USER OBJECT TERUGSTUREN
+// (Nooit password_hash meesturen)
+// ----------------------------------------------
+json_response([
+    "success" => true,
+    "user" => [
+        "id"         => $user["id"],
+        "name"       => $user["name"],
+        "email"      => $user["email"],
+        "role"       => $user["role"],
+        "company_id" => $user["company_id"]
+    ]
+]);

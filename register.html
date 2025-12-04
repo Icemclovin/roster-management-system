@@ -16,123 +16,145 @@
                     <i data-feather="user-plus" style="width: 40px; height: 40px"></i>
                 </div>
                 <h1>Account Aanmaken</h1>
-                <p>Vul je wachtwoord in om registratie af te ronden</p>
+                <p>Voltooi je registratie</p>
             </div>
 
             <form class="auth-form" id="registerForm">
                 <div class="form-group">
                     <label for="name">
-                        <i data-feather="user" style="width: 18px; height: 18px"></i>
-                        Naam
+                        <i data-feather="user"></i> Naam
                     </label>
-                    <input type="text" id="name" placeholder="Je naam" disabled />
+                    <input type="text" id="name" disabled />
                 </div>
 
                 <div class="form-group">
                     <label for="email">
-                        <i data-feather="mail" style="width: 18px; height: 18px"></i>
-                        Email
+                        <i data-feather="mail"></i> Email
                     </label>
-                    <input type="email" id="email" placeholder="Je email" disabled />
+                    <input type="email" id="email" disabled />
                 </div>
 
                 <div class="form-group">
                     <label for="password">
-                        <i data-feather="lock" style="width: 18px; height: 18px"></i>
-                        Wachtwoord
+                        <i data-feather="lock"></i> Wachtwoord
                     </label>
-                    <input type="password" id="password" placeholder="Minimaal 6 tekens" required />
+                    <input type="password" id="password" required />
                 </div>
 
                 <div class="form-group">
                     <label for="passwordConfirm">
-                        <i data-feather="lock" style="width: 18px; height: 18px"></i>
-                        Wachtwoord herhalen
+                        <i data-feather="lock"></i> Herhaal wachtwoord
                     </label>
-                    <input type="password" id="passwordConfirm" placeholder="Herhaal wachtwoord" required />
+                    <input type="password" id="passwordConfirm" required />
                 </div>
 
                 <button type="submit" class="btn btn-primary">Account Aanmaken</button>
             </form>
 
-            <div id="errorMessage" style="color: var(--error-color); margin-top: 1rem; text-align: center; display: none;"></div>
-            <div id="successMessage" style="color: var(--success-color); margin-top: 1rem; text-align: center; display: none;"></div>
+            <div id="errorMessage" class="error"></div>
+            <div id="successMessage" class="success"></div>
         </div>
     </div>
 
-    <script>
-        // Get token from URL
-        const urlParams = new URLSearchParams(window.location.search);
-        const token = urlParams.get('token');
+<script>
+    const API_BASE = "/api/";
 
-        const nameInput = document.getElementById('name');
-        const emailInput = document.getElementById('email');
-        const passwordInput = document.getElementById('password');
-        const passwordConfirmInput = document.getElementById('passwordConfirm');
-        const form = document.getElementById('registerForm');
-        const errorMsg = document.getElementById('errorMessage');
-        const successMsg = document.getElementById('successMessage');
+    // Haal token uit URL ?invite=TOKEN
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get("invite"); // ✔ JUISTE TOKEN PARAM
 
-        if (!token) {
-            errorMsg.textContent = 'Geen uitnodigingstoken gevonden. Controleer de link in je email.';
-            errorMsg.style.display = 'block';
-            form.style.display = 'none';
-        }
+    // Select elementen
+    const nameInput = document.getElementById("name");
+    const emailInput = document.getElementById("email");
+    const form = document.getElementById("registerForm");
+    const errorMsg = document.getElementById("errorMessage");
+    const successMsg = document.getElementById("successMessage");
 
-        // Placeholder data (in real app, fetch from API with token)
-        nameInput.value = 'Nieuwe Medewerker';
-        emailInput.value = 'medewerker@bedrijf.com';
+    // Geen token → toon fout
+    if (!token) {
+        errorMsg.textContent = "Geen uitnodigingstoken gevonden.";
+        errorMsg.style.display = "block";
+        form.style.display = "none";
+    }
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-
-            const password = passwordInput.value.trim();
-            const passwordConfirm = passwordConfirmInput.value.trim();
-
-            if (password.length < 6) {
-                errorMsg.textContent = 'Wachtwoord moet minimaal 6 tekens zijn';
-                errorMsg.style.display = 'block';
+    // ------------------------------------------------------
+    // 1) 🔥 Nodig: uitnodiging ophalen via backend
+    // ------------------------------------------------------
+    fetch(API_BASE + "invitations.php?token=" + token)
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) {
+                errorMsg.textContent = data.error || "Ongeldige of verlopen invite.";
+                errorMsg.style.display = "block";
+                form.style.display = "none";
                 return;
             }
 
-            if (password !== passwordConfirm) {
-                errorMsg.textContent = 'Wachtwoorden komen niet overeen';
-                errorMsg.style.display = 'block';
-                return;
-            }
-
-            try {
-                const res = await fetch('api/register.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ token, password })
-                });
-
-                const json = await res.json();
-
-                if (json.success) {
-                    successMsg.textContent = 'Account succesvol aangemaakt! Je wordt doorgestuurd naar login...';
-                    successMsg.style.display = 'block';
-                    form.style.display = 'none';
-                    setTimeout(() => {
-                        window.location.href = 'login.html';
-                    }, 2000);
-                } else {
-                    errorMsg.textContent = json.error || 'Registratie mislukt';
-                    errorMsg.style.display = 'block';
-                }
-            } catch (err) {
-                errorMsg.textContent = 'Netwerkfout: ' + err.message;
-                errorMsg.style.display = 'block';
-            }
+            // Vul email & naam van invite
+            nameInput.value = data.name ?? "";
+            emailInput.value = data.email;
+        })
+        .catch(() => {
+            errorMsg.textContent = "Serverfout bij ophalen uitnodiging.";
+            errorMsg.style.display = "block";
+            form.style.display = "none";
         });
 
-        // Load theme
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        document.documentElement.setAttribute('data-theme', savedTheme);
+    // ------------------------------------------------------
+    // 2) 🔥 Account definitief aanmaken met wachtwoord
+    // ------------------------------------------------------
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
 
-        // Icons
-        feather.replace();
-    </script>
+        const pass = document.getElementById("password").value.trim();
+        const pass2 = document.getElementById("passwordConfirm").value.trim();
+
+        // Validatie
+        if (pass.length < 6) {
+            errorMsg.textContent = "Wachtwoord moet minimaal 6 tekens zijn.";
+            errorMsg.style.display = "block";
+            return;
+        }
+
+        if (pass !== pass2) {
+            errorMsg.textContent = "Wachtwoorden komen niet overeen.";
+            errorMsg.style.display = "block";
+            return;
+        }
+
+        // Verstuur registratie
+        const res = await fetch(API_BASE + "register.php", {
+            method: "POST",
+            body: JSON.stringify({
+                token,
+                password: pass
+            })
+        });
+
+        const json = await res.json();
+
+        if (!json.success) {
+            errorMsg.textContent = json.error || "Registratie mislukt.";
+            errorMsg.style.display = "block";
+            return;
+        }
+
+        // Klaar!
+        successMsg.textContent = "Account succesvol aangemaakt! Je wordt doorgestuurd...";
+        successMsg.style.display = "block";
+        form.style.display = "none";
+
+        setTimeout(() => {
+            window.location.href = "login.html";
+        }, 1500);
+    });
+
+    // Icons opnieuw laden
+    feather.replace();
+</script>
+
+    
+    
+
 </body>
 </html>

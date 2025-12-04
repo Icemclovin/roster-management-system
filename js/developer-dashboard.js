@@ -1,236 +1,340 @@
-// --- Mock Data (fallback) ---
+// =======================================================
+// DEVELOPER DASHBOARD – VOLLEDIG DATABASE GESTUURD
+// =======================================================
 
-const mockRecent = [
-    { id: 1, name: 'Tech Corp', admin: 'John Doe', employees: 45, created_at: '2024-11-15' },
-    { id: 2, name: 'Retail Solutions', admin: 'Jane Smith', employees: 32, created_at: '2024-11-14' },
-    { id: 3, name: 'Healthcare Plus', admin: 'Mike Johnson', employees: 67, created_at: '2024-11-12' },
-    { id: 4, name: 'Logistics Pro', admin: 'Sarah Williams', employees: 28, created_at: '2024-11-10' },
-];
+// ✔ BELANGRIJK: juiste API map!
+const API_BASE = "/roster-management-system-main/api/";
 
-const mockAll = [
-    ...mockRecent,
-    { id: 5, name: 'Green Energy BV', admin: 'Peter Groen', employees: 12, created_at: '2024-11-01' },
-    { id: 6, name: 'Food Delivery Co', admin: 'Ali Hassan', employees: 88, created_at: '2024-10-28' },
-];
 
+
+let devUser = null;
+
+document.addEventListener("DOMContentLoaded", initDeveloperDashboard);
+
+function initDeveloperDashboard() {
+    devUser = JSON.parse(localStorage.getItem("user"));
+
+    // Alleen developers mogen hier komen
+    if (!devUser || devUser.role !== "developer") {
+        window.location.href = "login.html";
+        return;
+    }
+
+    loadRecentCompanies();
+    loadAllCompanies();
+    loadAllUsers();
+    loadActivityLog();
+
+    showSection("dashboard");
+}
+
+
+
+// =======================================================
+// NAVIGATIE
+// =======================================================
+function showSection(sectionId) {
+    document.querySelectorAll(".section").forEach(sec =>
+        sec.classList.add("hidden")
+    );
+
+    const target = document.getElementById(sectionId);
+    if (target) target.classList.remove("hidden");
+
+    document.querySelectorAll(".sidebar-nav a").forEach(a =>
+        a.classList.remove("active")
+    );
+
+    const activeLink = document.getElementById("nav-" + sectionId);
+    if (activeLink) activeLink.classList.add("active");
+}
+
+
+
+// =======================================================
+// 1. RECENTE BEDRIJVEN (dashboard)
+// =======================================================
+async function loadRecentCompanies() {
+    const tbody = document.getElementById("recentCompaniesBody");
+    if (!tbody) return;
+
+    tbody.innerHTML = "";
+
+    try {
+        const res = await fetch(API_BASE + "companies.php");
+        const companies = await res.json();
+
+        companies.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+        const recent = companies.slice(0, 5);
+
+        if (!recent.length) {
+            tbody.innerHTML = `<tr><td colspan="4">Geen bedrijven gevonden</td></tr>`;
+            return;
+        }
+
+        recent.forEach(c => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td><strong>${escapeHtml(c.name)}</strong></td>
+                <td>${escapeHtml(c.admin_name || "")}</td>
+                <td>${c.employees_count ?? 0}</td>
+                <td>${formatDate(c.created_at)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+    } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="4">Fout bij laden</td></tr>`;
+    }
+}
+
+
+
+// =======================================================
+// 2. ALLE BEDRIJVEN
+// =======================================================
 let allCompanies = [];
 
-// --- Functies ---
+async function loadAllCompanies() {
+    const tbody = document.getElementById("allCompaniesBody");
+    if (!tbody) return;
 
-function showSection(sectionId) {
-    // Verberg alle secties
-    document.querySelectorAll('.section').forEach(el => el.classList.add('hidden'));
-    
-    // Toon doel sectie
-    const target = document.getElementById(sectionId);
-    if(target) target.classList.remove('hidden');
+    tbody.innerHTML = "";
 
-    // Update Navigatie
-    document.querySelectorAll('.sidebar-nav a').forEach(link => link.classList.remove('active'));
-    const activeLink = document.getElementById('nav-' + sectionId);
-    if(activeLink) activeLink.classList.add('active');
-}
-
-
-async function fetchCompanies(action = 'list') {
-    const url = `api/companies.php?action=${encodeURIComponent(action)}`;
     try {
-        const res = await fetch(url, {cache: 'no-store'});
-        if (!res.ok) throw new Error('Network error');
-        const json = await res.json();
-        return json.data || [];
-    } catch (err) {
-        console.warn('API error, using mock data:', err);
-        // Fallback to mock data
-        if (action === 'recent') return mockRecent;
-        return mockAll;
-    }
-}
-
-async function addCompany(data) {
-    try {
-        const res = await fetch('api/companies.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
-        });
-        if (!res.ok) throw new Error('Network error');
-        const json = await res.json();
-        return json.data;
-    } catch (err) {
-        console.error('Error adding company:', err);
-        alert('Fout bij toevoegen bedrijf: ' + err.message);
-        return null;
-    }
-}
-
-async function loadData() {
-    // 1. Recente Bedrijven (Dashboard)
-    const recentBody = document.getElementById('recentCompaniesBody');
-    if (recentBody) {
-        const recent = await fetchCompanies('recent');
-        recentBody.innerHTML = recent.map(comp => `
-            <tr>
-                <td><strong>${escapeHtml(comp.name)}</strong></td>
-                <td>${escapeHtml(comp.admin || '')}</td>
-                <td>${comp.employees ?? 0}</td>
-                <td>${formatDate(comp.created_at || comp.created)}</td>
-                <td>
-                    <button class="btn-secondary btn-sm" onclick="editCompany(${comp.id})">Bekijk</button>
-                </td>
-            </tr>
-        `).join('');
-    }
-
-    // 2. Alle Bedrijven (Companies Tab)
-    const allBody = document.getElementById('allCompaniesBody');
-    if (allBody) {
-        allCompanies = await fetchCompanies('list');
+        const res = await fetch(API_BASE + "companies.php");
+        allCompanies = await res.json();
         renderAllCompanies();
-    }
 
-    // Herlaad iconen
-    if (typeof feather !== 'undefined') {
-        feather.replace();
+    } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="6">Fout bij laden</td></tr>`;
     }
 }
 
 function renderAllCompanies() {
-    const allBody = document.getElementById('allCompaniesBody');
-    if (!allBody) return;
-    
-    allBody.innerHTML = allCompanies.map(comp => `
-        <tr>
-            <td><strong>${escapeHtml(comp.name)}</strong></td>
-            <td>${escapeHtml(comp.admin || '')}</td>
-            <td>${escapeHtml(comp.email || (`admin@${(comp.name||'').toLowerCase().replace(/\s/g,'')}.com`))}</td>
-            <td>${comp.employees ?? 0}</td>
-            <td><span class="badge badge-success">${escapeHtml(comp.status || 'Actief')}</span></td>
-            <td>
-                <div style="display: flex; gap: 0.5rem;">
-                    <button class="btn-secondary btn-sm" title="Bewerken" onclick="editCompany(${comp.id})"><i data-feather="edit-2" style="width:14px;"></i></button>
-                    <button class="btn-secondary btn-sm" style="color: var(--error-color);" title="Verwijderen" onclick="deleteCompany(${comp.id})"><i data-feather="trash-2" style="width:14px;"></i></button>
-                </div>
-            </td>
-        </tr>
-    `).join('');
-    
-    if (typeof feather !== 'undefined') {
-        feather.replace();
-    }
-}
+    const tbody = document.getElementById("allCompaniesBody");
+    if (!tbody) return;
 
-function editCompany(companyId) {
-    const company = allCompanies.find(c => c.id === companyId);
-    if (!company) {
-        alert('Bedrijf niet gevonden');
+    tbody.innerHTML = "";
+
+    if (!allCompanies.length) {
+        tbody.innerHTML = `<tr><td colspan="6">Geen bedrijven gevonden</td></tr>`;
         return;
     }
-    
-    const newName = prompt('Bedrijfsnaam:', company.name);
-    if (newName === null) return;
-    
-    const newAdmin = prompt('Beheerder:', company.admin || '');
-    const newEmployees = prompt('Aantal werknemers:', company.employees || 0);
-    
-    // Update lokaal
-    company.name = newName;
-    company.admin = newAdmin;
-    company.employees = parseInt(newEmployees) || 0;
-    
-    renderAllCompanies();
-    alert('Bedrijf bijgewerkt!');
-}
 
-function deleteCompany(companyId) {
-    if (!confirm('Weet je zeker dat je dit bedrijf wilt verwijderen?')) return;
-    
-    allCompanies = allCompanies.filter(c => c.id !== companyId);
-    renderAllCompanies();
-    alert('Bedrijf verwijderd!');
-}
+    allCompanies.forEach(c => {
+        const tr = document.createElement("tr");
 
-function openAddCompanyModal() {
-    const modal = document.getElementById('addCompanyModal');
-    if (!modal) {
-        // Maak modal aan
-        const html = `
-            <div id="addCompanyModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center;">
-                <div style="background: var(--card-bg); padding: 2rem; border-radius: 12px; max-width: 500px; width: 90%;">
-                    <h2 style="color: var(--text-primary); margin-bottom: 1rem;">Bedrijf Toevoegen</h2>
-                    <form id="addCompanyForm">
-                        <div class="form-group">
-                            <label>Bedrijfsnaam *</label>
-                            <input type="text" id="companyName" placeholder="Bedrijfsnaam" required />
-                        </div>
-                        <div class="form-group">
-                            <label>Beheerder</label>
-                            <input type="text" id="companyAdmin" placeholder="Beheerder naam" />
-                        </div>
-                        <div class="form-group">
-                            <label>Email</label>
-                            <input type="email" id="companyEmail" placeholder="Email adres" />
-                        </div>
-                        <div class="form-group">
-                            <label>Aantal Werknemers</label>
-                            <input type="number" id="companyEmployees" placeholder="0" min="0" />
-                        </div>
-                        <div style="display: flex; gap: 1rem; justify-content: flex-end;">
-                            <button type="button" class="btn btn-secondary" onclick="closeAddCompanyModal()">Annuleren</button>
-                            <button type="submit" class="btn btn-primary">Toevoegen</button>
-                        </div>
-                    </form>
+        tr.innerHTML = `
+            <td><strong>${escapeHtml(c.name)}</strong></td>
+            <td>${escapeHtml(c.admin_name ?? "")}</td>
+            <td>${escapeHtml(c.admin_email ?? "")}</td>
+            <td>${c.employees_count ?? 0}</td>
+            <td><span class="badge badge-success">${c.status || "active"}</span></td>
+            <td>
+                <div style="display:flex;gap:0.5rem;">
+                    <button class="btn-secondary btn-sm" onclick="editCompany(${c.id})">Bewerken</button>
+                    <button class="btn-secondary btn-sm" style="color:var(--error-color);" onclick="deleteCompany(${c.id})">Verwijderen</button>
                 </div>
-            </div>
+            </td>
         `;
-        document.body.insertAdjacentHTML('beforeend', html);
-        
-        document.getElementById('addCompanyForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const newCompany = {
-                name: document.getElementById('companyName').value,
-                admin: document.getElementById('companyAdmin').value,
-                email: document.getElementById('companyEmail').value,
-                employees: parseInt(document.getElementById('companyEmployees').value) || 0
-            };
-            
-            const result = await addCompany(newCompany);
-            if (result) {
-                allCompanies.push(result);
-                renderAllCompanies();
-                closeAddCompanyModal();
-                alert('Bedrijf succesvol toegevoegd!');
-            }
+
+        tbody.appendChild(tr);
+    });
+}
+
+
+
+// ========== Bewerken ==========
+async function editCompany(id) {
+    const c = allCompanies.find(x => x.id === id);
+    if (!c) return alert("Bedrijf niet gevonden");
+
+    const name = prompt("Bedrijfsnaam:", c.name);
+    if (name === null || name.trim() === "") return;
+
+    const admin = prompt("Beheerder naam:", c.admin_name ?? "");
+    if (admin === null) return;
+
+    const email = prompt("Beheerder email:", c.admin_email ?? "");
+    if (email === null) return;
+
+    try {
+        const res = await fetch(API_BASE + "companies.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                update: true,
+                id,
+                name,
+                admin_name: admin,
+                admin_email: email
+            })
         });
+
+        const json = await res.json();
+
+        if (!json.success) {
+            alert(json.error || "Kan bedrijf niet updaten");
+            return;
+        }
+
+        // frontend updaten
+        c.name = name;
+        c.admin_name = admin;
+        c.admin_email = email;
+
+        renderAllCompanies();
+        loadRecentCompanies();
+
+        alert("Bedrijf bijgewerkt.");
+
+    } catch (err) {
+        console.error(err);
+        alert("Serverfout bij bewerken.");
     }
-    
-    document.getElementById('addCompanyModal').style.display = 'flex';
 }
 
-function closeAddCompanyModal() {
-    const modal = document.getElementById('addCompanyModal');
-    if (modal) modal.style.display = 'none';
+
+
+// ========== Verwijderen ==========
+async function deleteCompany(id) {
+    if (!confirm("Bedrijf verwijderen?")) return;
+
+    try {
+        const res = await fetch(API_BASE + "companies.php?id=" + id, {
+            method: "DELETE"
+        });
+
+        const json = await res.json();
+
+        if (!json.success) return alert(json.error || "Kan niet verwijderen");
+
+        allCompanies = allCompanies.filter(c => c.id !== id);
+
+        renderAllCompanies();
+        loadRecentCompanies();
+
+        alert("Bedrijf verwijderd.");
+
+    } catch (err) {
+        console.error(err);
+        alert("Serverfout bij verwijderen.");
+    }
 }
 
+
+
+// ========== Toevoegen ==========
+async function openAddCompanyModal() {
+    const name = prompt("Bedrijfsnaam:");
+    if (!name) return;
+
+    const admin = prompt("Beheerder naam:") || "";
+    const email = prompt("Beheerder email:") || "";
+
+    try {
+        const res = await fetch(API_BASE + "companies.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name,
+                admin_name: admin,
+                admin_email: email
+            })
+        });
+
+        const json = await res.json();
+
+        if (!json.success) {
+            alert(json.error || "Fout bij toevoegen bedrijf");
+            return;
+        }
+
+        await loadAllCompanies();
+        await loadRecentCompanies();
+
+        alert("Bedrijf toegevoegd!");
+
+    } catch (err) {
+        console.error(err);
+        alert("Serverfout bij toevoegen.");
+    }
+}
+
+window.openAddCompanyModal = openAddCompanyModal;
+
+
+
+// =======================================================
+// USERS
+// =======================================================
+async function loadAllUsers() {
+    const tbody = document.getElementById("allUsersBody");
+    if (!tbody) return;
+
+    tbody.innerHTML = "";
+
+    try {
+        const res = await fetch(API_BASE + "users.php?all=true");
+        const users = await res.json();
+
+        if (!users.length) {
+            tbody.innerHTML = `<tr><td colspan="5">Geen gebruikers gevonden</td></tr>`;
+            return;
+        }
+
+        users.forEach(u => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${escapeHtml(u.name)}</td>
+                <td>${escapeHtml(u.email)}</td>
+                <td>${escapeHtml(u.role)}</td>
+                <td>${u.company_id ?? "-"}</td>
+                <td>${formatDate(u.created_at)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+    } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="5">Fout bij laden gebruikers</td></tr>`;
+    }
+}
+
+
+
+// =======================================================
+// LOG
+// =======================================================
+function loadActivityLog() {
+    const ul = document.getElementById("devActivityBody");
+    if (!ul) return;
+
+    ul.innerHTML = `
+        <li>Developer dashboard gestart</li>
+        <li>Bedrijven geladen uit database</li>
+        <li>Gebruikerslijst bijgewerkt</li>
+    `;
+}
+
+
+
+// =======================================================
+// HELPERS
+// =======================================================
 function escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    if (!str) return "";
+    return str.replace(/[&<>"']/g, m =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])
+    );
 }
 
 function formatDate(d) {
-    if (!d) return '';
+    if (!d) return "";
     const date = new Date(d);
-    if (isNaN(date)) return d;
-    return date.toLocaleDateString('nl-NL');
+    return isNaN(date) ? d : date.toLocaleDateString("nl-NL");
 }
-
-// Init
-document.addEventListener('DOMContentLoaded', () => {
-    loadData();
-    showSection('dashboard');
-});

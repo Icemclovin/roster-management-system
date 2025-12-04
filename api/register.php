@@ -1,72 +1,95 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
-require_once __DIR__ . '/db.php';
+require_once "db.php";
 
 $pdo = getPDO();
+$data = get_json_body();
 
-try {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $body = get_json_body();
-        $token = $body['token'] ?? null;
-        $password = $body['password'] ?? null;
-
-        if (!$token || !$password) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Token and password are required']);
-            exit;
-        }
-
-        // Find invitation by token
-        $stmt = $pdo->prepare('SELECT id, email, name, role, company_id, used FROM invitations WHERE token = :token');
-        $stmt->execute([':token' => $token]);
-        $invitation = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$invitation) {
-            http_response_code(404);
-            echo json_encode(['success' => false, 'error' => 'Invalid or expired invitation token']);
-            exit;
-        }
-
-        if ($invitation['used']) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'This invitation has already been used']);
-            exit;
-        }
-
-        // Create user
-        $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-        $userStmt = $pdo->prepare('INSERT INTO users (company_id, name, email, role, password, created_at) VALUES (:company_id, :name, :email, :role, :password, datetime("now"))');
-        $userStmt->execute([
-            ':company_id' => $invitation['company_id'],
-            ':name' => $invitation['name'],
-            ':email' => $invitation['email'],
-            ':role' => $invitation['role'],
-            ':password' => $hashedPassword
-        ]);
-
-        // Mark invitation as used
-        $useStmt = $pdo->prepare('UPDATE invitations SET used = 1, used_at = datetime("now") WHERE id = :id');
-        $useStmt->execute([':id' => $invitation['id']]);
-
-        http_response_code(201);
-        echo json_encode([
-            'success' => true,
-            'message' => 'Registration successful',
-            'user' => [
-                'name' => $invitation['name'],
-                'email' => $invitation['email'],
-                'role' => $invitation['role']
-            ]
-        ]);
-        exit;
-    }
-
-    http_response_code(405);
-    echo json_encode(['success' => false, 'error' => 'Method not allowed']);
-
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Server error', 'message' => $e->getMessage()]);
+// ------------------------------
+// VALIDATIE: TOKEN EN WACHTWOORD
+// ------------------------------
+if (!isset($data["token"]) || empty($data["token"])) {
+    json_response([
+        "success" => false,
+        "error" => "Geen token opgegeven."
+    ], 400);
 }
 
+if (!isset($data["password"]) || strlen($data["password"]) < 6) {
+    json_response([
+        "success" => false,
+        "error" => "Wachtwoord moet minimaal 6 tekens zijn."
+    ], 400);
+}
+
+$token = $data["token"];
+$password = $data["password"];
+
+// ------------------------------
+// 1) INVITE OPHALEN
+// ------------------------------
+$stmt = $pdo->prepare("
+    SELECT * FROM invitations 
+    WHERE token = :token 
+    LIMIT 1
+");
+$stmt->execute([":token" => $token]);
+$invite = $stmt->fetch();
+
+if (!$invite) {
+    json_response([
+        "success" => false,
+        "error" => "Ongeldige uitnodiging."
+    ], 404);
+}
+
+// Invite al gebruikt?
+if ($invite["used"] == 1) {
+    json_response([
+        "success" => false,
+        "error" => "Deze uitnodiging is al gebruikt."
+    ], 403);
+}
+
+// Invite verlopen?
+if ($invite["expires_at"] && strtotime($invite["expires_at"]) < time()) {
+    json_response([
+        "success" => false,
+        "error" => "Deze uitnodiging is verlopen."
+    ], 403);
+}
+
+// ------------------------------
+// 2) GEBRUIKER TOEVOEGEN
+// ------------------------------
+$passwordHash = password_hash($password, PASSWORD_DEFAULT);
+
+$stmt = $pdo->prepare("
+    INSERT INTO users (company_id, name, email, role, password_hash, status)
+    VALUES (:company_id, :name, :email, :role, :password_hash, 'active')
+");
+
+$stmt->execute([
+    ":company_id" => $invite["company_id"],
+    ":name"       => $invite["email"],   // invite bevat geen naam, dus email als naam
+    ":email"      => $invite["email"],
+    ":role"       => $invite["role"],
+    ":password_hash" => $passwordHash
+]);
+
+$newUserId = $pdo->lastInsertId();
+
+// ------------------------------
+// 3) INVITE MARKEREN ALS GEBRUIKT
+// ------------------------------
+$pdo->prepare("UPDATE invitations SET used = 1, used_at = NOW() WHERE id = :id")
+    ->execute([":id" => $invite["id"]]);
+
+// ------------------------------
+// 4) SUCCES
+// ------------------------------
+json_response([
+    "success" => true,
+    "message" => "Account succesvol aangemaakt.",
+    "user_id" => $newUserId
+]);
 ?>
